@@ -6,7 +6,7 @@ An open-source screen caster for Android. See and control your phones from a Win
 - Finds paired phones again by itself, even when their address changes.
 - Add, rename and remove as many phones as you like, and open them side by side.
 - Control all phones together: clicks, swipes and typing on one phone are repeated on the others, scaled to each screen. A floating button pauses it so you can fix one phone.
-- Warns you when the phones stop matching: it pauses shared control and names the phone to check. It compares the open app, page layout and typed text, in memory only, and never names, messages or pictures.
+- Warns you when the phones stop matching: it pauses shared control and names the phone to check. It compares the open app, the page layout and the text in the box you're typing in. It doesn't compare other text on the page, or pictures.
 - Three picture settings, from least delay to sharpest.
 - Material 3 Expressive design, with light and dark themes.
 
@@ -35,7 +35,9 @@ If Windows asks about network access for adb, choose **Allow**.
 
 ## Privacy and safety
 
-Phoenix talks only to your phones and to its own window on your computer. It has no accounts, ads or tracking. Names and serial numbers of your phones are kept in `%APPDATA%\Phoenix` on your computer.
+Phoenix talks only to your phones and to its own window on your computer. It has no accounts, ads or tracking. The names, serial numbers and last known addresses of your phones are kept in `%APPDATA%\Phoenix` on your computer.
+
+To check that the phones match, Phoenix asks each one for a description of its current page, which includes the text on screen. The phone writes it to a temporary file, `/data/local/tmp/phoenix-page.xml`, which Phoenix reads and then deletes. Phoenix doesn't save the page text on your computer. The check runs only while you control all phones together.
 
 Wireless debugging gives a paired computer full control of the phone. Use it only on Wi-Fi you trust, and turn it off when you don't need it.
 
