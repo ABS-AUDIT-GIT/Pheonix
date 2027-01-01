@@ -37,6 +37,9 @@ h1{font-size:45px;line-height:52px;font-weight:650;letter-spacing:-.5px;flex:1}
 .together #status{color:var(--on-surface);font-weight:600}
 .card{outline:0 solid var(--primary);outline-offset:-6px}
 .together .card.open{outline-width:6px;animation:beat 1.8s ease-in-out infinite}
+.check #status{background:var(--error-container);color:var(--on-error-container);font-weight:600;padding:10px 18px;border-radius:18px;animation:pop var(--default-spatial)}
+.card.look{outline:6px solid var(--error);animation:nudge .5s var(--fast-effects) 2}
+@keyframes nudge{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @keyframes beat{50%{outline-color:var(--tertiary)}}
 /* cards */
 #cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;overflow:auto;align-content:stretch;grid-auto-rows:minmax(max-content,1fr)}
@@ -65,10 +68,10 @@ h1{font-size:45px;line-height:52px;font-weight:650;letter-spacing:-.5px;flex:1}
 .empty h2{font-size:28px;line-height:36px;color:var(--on-surface);font-weight:600}
 /* footer */
 .row{display:flex;gap:12px}.row .main{flex:1}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.opt{display:flex;align-items:center;gap:16px;padding:12px 18px;background:var(--surface-container);cursor:pointer;min-height:64px;line-height:20px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface-container);cursor:pointer;min-height:64px;line-height:20px}
 .opt:first-child{border-radius:24px 6px 6px 24px}.opt:last-child{border-radius:6px 24px 24px 6px}
-.opt span{flex:1}
+.opt:nth-child(2){border-radius:6px}.opt span{flex:1}
 .sw{appearance:none;flex:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--outline);background:var(--surface-container-highest);position:relative;cursor:pointer;transition:background-color var(--default-effects),border-color var(--default-effects)}
 .sw::before{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:12px;background:var(--outline);transition:all var(--fast-spatial)}
 .sw:checked{background:var(--primary);border-color:var(--primary)}.sw:checked::before{left:22px;top:2px;width:24px;height:24px;background:var(--on-primary)}
@@ -118,8 +121,9 @@ input.t:focus{outline:0;border-color:var(--primary)}
 <div class="row"><button class="btn big main" id="all" disabled></button><button class="btn big" id="addBtn"></button></div>
 <div class="qual"><span id="qT">Picture</span><div class="seg" role="radiogroup" aria-labelledby="qT" id="qual"><button role="radio" data-q="smooth">Smoothest</button><button role="radio" data-q="balanced">Balanced</button><button role="radio" data-q="sharp">Sharpest</button></div></div>
 <div class="opts">
-<label class="opt"><span>Open screens by themselves when the phones connect</span><input type="checkbox" class="sw" id="autoopen" role="switch"></label>
-<label class="opt"><span>Keep the phones’ own screens dark while I use them here</span><input type="checkbox" class="sw" id="dark" role="switch"></label></div>
+<label class="opt"><span>Open screens when phones connect</span><input type="checkbox" class="sw" id="autoopen" role="switch"></label>
+<label class="opt"><span>Keep the phones’ own screens dark</span><input type="checkbox" class="sw" id="dark" role="switch"></label>
+<label class="opt"><span>Warn me if phones stop matching</span><input type="checkbox" class="sw" id="compare" role="switch"></label></div>
 </div>
 <dialog id="add" aria-labelledby="addT"><div class="dlg"><h2 id="addT">Add a phone</h2>
 <ol class="steps"><li><span>On the phone, open <b>Settings › About phone › Software information</b> and tap <b>Build number</b> 7 times. Skip this if you’ve done it before.</span></li>
@@ -178,13 +182,13 @@ let st={phones:[]},snT;
 function snack(m){$('snack').textContent=m;$('snack').classList.add('on');clearTimeout(snT);snT=setTimeout(()=>$('snack').classList.remove('on'),m.length<40?2500:6000)}
 const TXT={off:'Looking for it. Turn on Wireless debugging.',ready:'Ready',opening:'Opening…',open:'Screen is open'};
 const BTN={off:['link','Type address'],ready:['open_in_new','Open screen'],opening:['close','Cancel'],open:['close','Close screen']};
-function render(s){st=s;$('together').checked=s.together;$('app').classList.toggle('together',s.together&&!s.paused);$('pause').hidden=!s.together;if($('pause').dataset.p!==String(s.paused)){$('pause').dataset.p=s.paused;$('pause').innerHTML=ic(s.paused?'play_arrow':'pause')+(s.paused?'Resume':'Pause')}$('status').textContent=!s.together?s.status:s.paused?'Paused. Fix one phone on its own, then resume.':s.turned?'Turn the phones the same way up, so clicks land in the same place.':s.linked<2?'Open at least two phone screens to control them together.':'On: what you click, swipe or type on one phone happens on all '+s.linked+' open phones.';$('autoopen').checked=s.autoopen;$('dark').checked=s.dark;for(const b of $('qual').children)b.ariaChecked=b.dataset.q===s.quality;$('all').disabled=!s.phones.some(p=>p.state==='ready');
+function render(s){st=s;$('together').checked=s.together;$('app').classList.toggle('together',s.together&&!s.paused);$('pause').hidden=!s.together;if($('pause').dataset.p!==String(s.paused)){$('pause').dataset.p=s.paused;$('pause').innerHTML=ic(s.paused?'play_arrow':'pause')+(s.paused?'Resume':'Pause')}$('status').textContent=!s.together?s.status:s.check?(s.again?'The phones match again. Click Resume to carry on.':s.why+' Sharing is paused.'):s.paused?'Paused. Fix one phone on its own, then resume.':s.turned?'Turn the phones the same way up, so clicks land in the same place.':s.linked<2?'Open at least two phone screens to control them together.':'On: what you click, swipe or type on one phone happens on all '+s.linked+' open phones.';$('autoopen').checked=s.autoopen;$('dark').checked=s.dark;$('compare').checked=s.compare;$('app').classList.toggle('check',!!s.check&&!s.again);for(const b of $('qual').children)b.ariaChecked=b.dataset.q===s.quality;$('all').disabled=!s.phones.some(p=>p.state==='ready');
   const box=$('cards'),seen=new Set();box.querySelector('.empty')?.remove();
   for(const p of s.phones){seen.add(p.id);let c=[...box.children].find(x=>x.dataset.id===p.id);
     if(!c){c=document.createElement('section');c.dataset.id=p.id;c.className='card in';
       c.innerHTML=`<div class="tools"><button class="icon" data-a="rename" aria-label="Rename">${ic('edit')}</button><button class="icon" data-a="remove" aria-label="Remove">${ic('delete')}</button></div><div class="shape"><svg class="s" viewBox="-1 -1 2 2" aria-hidden="true"><path/></svg>${ic('smartphone','i')}</div><h2></h2><p></p><button class="btn" data-a="go"></button>`;
       c.addEventListener('animationend',()=>c.classList.remove('in'));box.append(c);anim.set(c,{from:SH.circle,to:SH.circle,start:0,state:''})}
-    const a=anim.get(c);c.querySelector('h2').textContent=p.name;
+    const a=anim.get(c);c.querySelector('h2').textContent=p.name;c.classList.toggle('look',!!s.check&&!s.again&&s.check===p.name);
     if(a.state!==p.state){c.classList.remove('off','ready','opening','open');c.classList.add(p.state);c.querySelector('p').textContent=TXT[p.state];c.querySelector('[data-a=go]').innerHTML=ic(BTN[p.state][0])+`<span>${BTN[p.state][1]}</span>`;
       if(p.state!=='opening'){a.from=a.state==='opening'?SH.sunny:(a.cur||a.to);a.to=SH[shapeOf[p.state]];a.start=performance.now()}a.state=p.state;kick()}}
   for(const c of [...box.children])if(!seen.has(c.dataset.id)){anim.delete(c);c.remove()}
@@ -202,7 +206,7 @@ $('cards').onclick=async e=>{const b=e.target.closest('button');if(!b)return;con
 $('all').onclick=()=>api('openall');
 $('pause').onclick=()=>api('set',{key:'paused',on:st.paused?0:1});
 $('qual').onclick=e=>{const q=e.target.closest('button')?.dataset.q;if(q&&q!==st.quality)api('set',{key:'quality',on:q})};
-for(const k of['autoopen','dark','together'])$(k).onchange=e=>api('set',{key:k,on:e.target.checked?1:0});
+for(const k of['autoopen','dark','together','compare'])$(k).onchange=e=>api('set',{key:k,on:e.target.checked?1:0});
 const tab=q=>{$('tQr').ariaSelected=q;$('tCode').ariaSelected=!q;$('pQr').hidden=!q;$('pCode').hidden=q;if(!q)$('code').focus()};
 $('tQr').onclick=()=>tab(true);$('tCode').onclick=()=>tab(false);
 $('addBtn').onclick=async()=>{const q=await api('pairstart');if(q==='error')return;const n=29;let d='';[...q].forEach((v,i)=>{if(v==='1')d+=`M${i%n+4} ${Math.floor(i/n)+4}h1v1h-1z`});$('qr').innerHTML=`<svg viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code for pairing"><path d="${d}"/></svg>`;$('code').value='';$('addr').value='';$('addr').dataset.auto='';$('pairMsg').textContent='Waiting for the phone…';tab(true);$('add').showModal();kick()};
@@ -217,7 +221,7 @@ Wireless debugging is greyed out: on a Samsung, check Settings › Security and 
 
 Picture lags: choose Smoothest, and use 5 GHz Wi-Fi with the phones and computer near the router.
 
-Control all phones together: clicks, swipes and typing on one phone are repeated at the same place on every open phone. Show the same app and page on each phone first. If one phone gets out of step, click the floating Pause button, fix that phone, then click it again to carry on. It’s off each time Phoenix starts.
+Control all phones together: clicks, swipes and typing on one phone are repeated at the same place on every open phone. Show the same app and page on each phone first. If one phone gets out of step, click the floating Pause button, fix that phone, then click it again to carry on. Phoenix also checks by itself when you stop clicking: if a phone has a different app, page, pop-up or typed text, it pauses and names the phone to check. It doesn’t compare names, messages or pictures, so it can’t tell two different chats apart. It’s off each time Phoenix starts.
 
 Use this only on Wi-Fi you trust, and turn Wireless debugging off when you’re done for the day.`,null,'Got it');
 const es=new EventSource('events');es.onmessage=e=>render(JSON.parse(e.data));

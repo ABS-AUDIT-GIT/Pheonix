@@ -109,11 +109,12 @@ static class Adb
 // ---------- saved phones ----------
 class Phone
 {
-    public string Serial, Name;
+    public string Serial, Name, Address;   // the address it last answered at
     public string AdbId;            // set while connected
     public Process Screen;
     public Link Link;              // null when the screen was opened without shared control
     public bool Direct;            // the shared-control route failed once, so open it the plain way
+    public bool Raised;            // its window was brought to the front once
     public string Title;           // what the window is called now
     public volatile bool Shown;    // the picture has arrived
     public DateTime Started;
@@ -128,7 +129,7 @@ class Settings
     static readonly string FilePath = Path.Combine(Dir, "phones.txt");
     public List<Phone> Phones = new List<Phone>();
     public HashSet<string> Removed = new HashSet<string>();
-    public bool AutoOpen, DarkPhone;
+    public bool AutoOpen, DarkPhone, Compare = true;
     public string Quality = "smooth";
     public string Error;
 
@@ -145,10 +146,11 @@ class Settings
             foreach (var line in File.ReadAllLines(FilePath))
             {
                 var p = line.Split('\t');
-                if (p[0] == "phone" && p.Length >= 3) s.Phones.Add(new Phone { Serial = p[1], Name = p[2] });
+                if (p[0] == "phone" && p.Length >= 3) s.Phones.Add(new Phone { Serial = p[1], Name = p[2], Address = p.Length > 3 && p[3] != "" ? p[3] : null });
                 else if (p[0] == "removed" && p.Length >= 2) s.Removed.Add(p[1]);
                 else if (p[0] == "autoopen") s.AutoOpen = true;
                 else if (p[0] == "dark") s.DarkPhone = true;
+                else if (p[0] == "nocompare") s.Compare = false;
                 else if (p[0] == "quality" && p.Length >= 2 && Core.Qualities.ContainsKey(p[1])) s.Quality = p[1];
             }
         }
@@ -159,9 +161,10 @@ class Settings
 
     public void Save()
     {
-        var lines = Phones.Select(p => "phone\t" + p.Serial + "\t" + p.Name).Concat(Removed.Select(r => "removed\t" + r)).ToList();
+        var lines = Phones.Select(p => "phone\t" + p.Serial + "\t" + p.Name + "\t" + p.Address).Concat(Removed.Select(r => "removed\t" + r)).ToList();
         if (AutoOpen) lines.Add("autoopen");
         if (DarkPhone) lines.Add("dark");
+        if (!Compare) lines.Add("nocompare");
         lines.Add("quality\t" + Quality);
         try { Directory.CreateDirectory(Dir); File.WriteAllLines(FilePath, lines.ToArray()); }
         catch (Exception e) { Error = "Your phones couldn't be saved: " + e.Message; }
@@ -363,6 +366,7 @@ class Link
 
     void Repeat(byte[] m)
     {
+        if (m[0] <= 7 && !(m[0] == 2 && (m[1] == 7 || m[1] == 2))) hub.Input(this);
         switch (m[0])
         {
             case 0: Press("key" + I32(m, 2), m, m[1], 1); break;
@@ -443,6 +447,13 @@ class Hub
 {
     readonly List<Link> links = new List<Link>();
     public volatile bool Together, Paused; DateTime turned;
+    public volatile Link Lead;                 // the phone that was last clicked or typed on
+    public int Inputs;                         // goes up with every click and key, so a check can tell it's out of date
+    public volatile string CheckName;          // the phone to look at, while there's a mismatch
+    public volatile bool MatchAgain;
+    public DateTime LastInput = DateTime.MinValue;
+    public void Input(Link l) { Lead = l; LastInput = DateTime.UtcNow; Interlocked.Increment(ref Inputs); }
+    public void Resume() { Paused = false; CheckName = null; MatchAgain = false; }
     public bool On { get { return Together && !Paused; } }
     public void Add(Link l) { lock (links) links.Add(l); }
     public void Remove(Link l) { lock (links) links.Remove(l); }
@@ -452,20 +463,95 @@ class Hub
     public bool JustTurned { get { return (DateTime.UtcNow - turned).TotalSeconds < 5; } }
 }
 
+// ---------- do the phones still show the same thing? ----------
+// Compares which app and page is open, then the page's building blocks: which buttons and areas exist, and where.
+// Words and pictures are ignored, because each phone has its own chats and names. The one exception is the box being typed in.
+// Everything is compared in memory and nothing is kept.
+class Page
+{
+    public const string Looks = "its page looks different";
+    public string App = "", Where = "", Typed; public Dictionary<string, List<float[]>> Parts;
+
+    // Which app and window has the focus. Null while the phone is between pages.
+    public static Page Focus(string adbId, string home)
+    {
+        string o = Adb.Run(5000, "-s", adbId, "shell", "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'");
+        var p = new Page();
+        foreach (Match m in Regex.Matches(o, @"mFocusedApp=.*?\su\d+\s([\w.]+)/([\w.$]+)")) { p.App = m.Groups[1].Value; p.Where = m.Groups[2].Value.Replace(p.App, ""); }
+        string focus = null;
+        foreach (Match m in Regex.Matches(o, @"mCurrentFocus=Window\{\S+\s+u\d+\s+([^}]+)\}")) focus = m.Groups[1].Value.Trim();
+        if (focus == null) return null;
+        if (p.App == home) { p.App = "home screen"; p.Where = ""; }
+        if (!focus.Contains("/")) p.Where += " + " + Regex.Replace(focus, @"[\d:]+", "");      // pop-up, notification shade, lock screen
+        return p;
+    }
+
+    public static string Home(string adbId)
+    {
+        var m = Regex.Match(Adb.Run(5000, "-s", adbId, "shell", "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"), @"^([\w.]+)/", RegexOptions.Multiline);
+        return m.Success ? m.Groups[1].Value : "";
+    }
+
+    static string Attr(string node, string name) { var m = Regex.Match(node, " " + name + "=\"([^\"]*)\""); return m.Success ? m.Groups[1].Value : ""; }
+
+    // Adds the building blocks. Leaves Parts empty when the phone can't say, for example while a video plays.
+    public void Read(string adbId)
+    {
+        const string file = "/data/local/tmp/phoenix-page.xml";
+        string xml = Adb.Run(9000, "-s", adbId, "shell", "uiautomator dump --compressed " + file + " >/dev/null 2>&1 && cat " + file + "; rm -f " + file);
+        var nodes = Regex.Matches(xml, "<node [^>]*>"); float w = 0, h = 0;
+        var parts = new Dictionary<string, List<float[]>>();
+        foreach (Match n in nodes)
+        {
+            var b = Regex.Match(Attr(n.Value, "bounds"), @"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"); if (!b.Success) continue;
+            float x1 = int.Parse(b.Groups[1].Value), y1 = int.Parse(b.Groups[2].Value), x2 = int.Parse(b.Groups[3].Value), y2 = int.Parse(b.Groups[4].Value);
+            w = Math.Max(w, x2); h = Math.Max(h, y2);
+            string pkg = Attr(n.Value, "package"); if (pkg == "com.android.systemui" || Regex.IsMatch(pkg, "inputmethod|keyboard|honeyboard|swiftkey")) continue;
+            string id = Attr(n.Value, "resource-id"), cls = Attr(n.Value, "class");
+            if (Attr(n.Value, "focused") == "true" && cls.EndsWith("EditText") && Attr(n.Value, "password") != "true") Typed = Attr(n.Value, "text").Trim();
+            if (id == "" && Attr(n.Value, "clickable") != "true") continue;
+            string key = id != "" ? id : cls; List<float[]> at;
+            if (!parts.TryGetValue(key, out at)) parts[key] = at = new List<float[]>();
+            at.Add(new[] { (x1 + x2) / 2, (y1 + y2) / 2 });
+        }
+        if (w == 0 || h == 0 || parts.Count < 4) return;
+        foreach (var at in parts.Values) foreach (var c in at) { c[0] /= w; c[1] /= h; }
+        Parts = parts;
+    }
+
+    // Null when they match, otherwise what differs in plain words.
+    public static string Difference(Page lead, Page other)
+    {
+        if (lead.App != other.App) return "it has a different app open";
+        if (lead.Where != other.Where) return "it's on a different page or has a pop-up";
+        if (lead.Parts == null || other.Parts == null) return null;
+        if (lead.Typed != null && other.Typed != null && lead.Typed != other.Typed) return "the typed text is different";
+        float same = 0, all = 0;
+        foreach (var k in lead.Parts.Keys.Union(other.Parts.Keys))
+        {
+            all++;
+            List<float[]> a, b; if (!lead.Parts.TryGetValue(k, out a) || !other.Parts.TryGetValue(k, out b)) continue;
+            // A part that exists once should also be in about the same place, or clicks would miss it.
+            same += a.Count == 1 && b.Count == 1 && Math.Abs(a[0][0] - b[0][0]) + Math.Abs(a[0][1] - b[0][1]) > 0.15f ? 0.3f : 1f;
+        }
+        return same / all < 0.7f ? Looks : null;
+    }
+}
+
 // ---------- floating pause button ----------
 // Stays above the phone windows while shared control is on, without taking the keyboard away from them.
 class FloatButton : Form
 {
     readonly Hub hub; readonly Action changed; readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 15 };
     readonly float scale; Point down, origin; bool pressed, dragged, placed; float mix, squeeze; DateTime last = DateTime.UtcNow;
-    static readonly Color Live = Color.FromArgb(0, 107, 102), LiveText = Color.FromArgb(225, 255, 252), Held = Color.FromArgb(250, 200, 79), HeldText = Color.FromArgb(89, 66, 0);
+    static readonly Color Live = Color.FromArgb(0, 107, 102), LiveText = Color.FromArgb(225, 255, 252), Held = Color.FromArgb(250, 200, 79), HeldText = Color.FromArgb(89, 66, 0), Alert = Color.FromArgb(172, 52, 52);
 
     FloatButton(Hub h, Action onChange)
     {
         hub = h; changed = onChange;
         using (var g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
         Text = "Phoenix pause button"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
-        AutoScaleMode = AutoScaleMode.None; DoubleBuffered = true; Cursor = Cursors.Hand; Size = new Size(S(230), S(64)); Location = new Point(-4000, -4000);
+        AutoScaleMode = AutoScaleMode.None; DoubleBuffered = true; Cursor = Cursors.Hand; Size = new Size(S(260), S(64)); Location = new Point(-4000, -4000);
         Font = new Font("Segoe UI", 12f, FontStyle.Bold); AccessibleName = "Pause or resume shared control";
         timer.Tick += (s, e) => Step(); timer.Start();
     }
@@ -503,7 +589,11 @@ class FloatButton : Form
         float dt = Math.Min(0.05f, (float)(DateTime.UtcNow - last).TotalSeconds); last = DateTime.UtcNow;
         float m = mix + ((hub.Paused ? 1 : 0) - mix) * Math.Min(1, dt * 14), q = squeeze + ((pressed ? 1 : 0) - squeeze) * Math.Min(1, dt * 22);
         if (Math.Abs(m - mix) > 0.002 || Math.Abs(q - squeeze) > 0.002 || Region == null) { mix = m; squeeze = q; Shape(); Invalidate(); }
+        string now = Words(); if (now != words) { words = now; Invalidate(); }
     }
+
+    string words;
+    string Words() { string c = hub.CheckName; return !hub.Paused ? "Pause sharing" : c == null ? "Resume sharing" : hub.MatchAgain ? "They match, resume" : "Check " + c; }
 
     // Round when idle, squarer while pressed or paused, like the buttons in the main window.
     System.Drawing.Drawing2D.GraphicsPath Outline()
@@ -517,14 +607,15 @@ class FloatButton : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; bool paused = hub.Paused;
-        g.Clear(Blend(Live, Held, mix));
-        using (var ink = new SolidBrush(Blend(LiveText, HeldText, mix)))
+        bool check = paused && hub.CheckName != null && !hub.MatchAgain;
+        g.Clear(check ? Alert : Blend(Live, Held, mix));
+        using (var ink = new SolidBrush(check ? Color.White : Blend(LiveText, HeldText, mix)))
         {
             float x = S(26), y = Height / 2f, u = S(10);
             if (paused) g.FillPolygon(ink, new[] { new PointF(x, y - u), new PointF(x + u * 1.7f, y), new PointF(x, y + u) });
             else { g.FillRectangle(ink, x, y - u, u * 0.6f, u * 2); g.FillRectangle(ink, x + u * 1.1f, y - u, u * 0.6f, u * 2); }
-            var f = new StringFormat { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap };
-            g.DrawString(paused ? "Resume sharing" : "Pause sharing", Font, ink, new RectangleF(S(56), 0, Width - S(60), Height), f);
+            var f = new StringFormat { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter };
+            g.DrawString(Words(), Font, ink, new RectangleF(S(56), 0, Width - S(60), Height), f);
         }
     }
 
@@ -538,7 +629,7 @@ class FloatButton : Form
     protected override void OnMouseUp(MouseEventArgs e)
     {
         if (!pressed) return; pressed = false;
-        if (!dragged) { hub.Paused = !hub.Paused; changed(); }
+        if (!dragged) { if (hub.Paused) hub.Resume(); else hub.Paused = true; changed(); }
     }
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) e.Cancel = true; base.OnFormClosing(e); }
 }
@@ -557,6 +648,8 @@ class Core
     readonly Settings settings = Settings.Load();
     readonly Dictionary<string, string> serialOf = new Dictionary<string, string>();   // adb id -> serial; watcher thread only
     readonly Dictionary<string, DateTime> tried = new Dictionary<string, DateTime>();  // watcher thread only
+    readonly Dictionary<string, DateTime> offline = new Dictionary<string, DateTime>();   // watcher thread only
+    int redialing; DateTime redialed = DateTime.MinValue;
     readonly HashSet<string> stopping = new HashSet<string>();
     readonly AutoResetEvent wake = new AutoResetEvent(false);
     volatile bool closing;
@@ -570,6 +663,7 @@ class Core
     public void WindowClosed() { hub.Together = false; wake.Set(); }   // never leave shared control on with no switch in sight
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowText(IntPtr w, string text);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
     // The phones' own windows also say when shared control is on.
     void Titles()
@@ -577,13 +671,102 @@ class Core
         Phone[] open; lock (gate) open = settings.Phones.Where(p => p.IsOpen && p.Shown).ToArray();
         foreach (var p in open)
         {
+            if (!p.Raised)
+                try
+                {
+                    // Windows opens it behind the window in use. Topmost on, then off, lifts it without taking the keyboard.
+                    p.Screen.Refresh(); var w = p.Screen.MainWindowHandle;
+                    if (w != IntPtr.Zero) { p.Raised = true; SetWindowPos(w, new IntPtr(-1), 0, 0, 0, 0, 0x13); SetWindowPos(w, new IntPtr(-2), 0, 0, 0, 0, 0x13); }
+                }
+                catch { p.Raised = true; }
             string want = p.Name + (hub.Together && p.Link != null ? hub.Paused ? "  (only this phone)" : "  (controlling all phones)" : "");
             if (want == p.Title) continue;
             try { p.Screen.Refresh(); var w = p.Screen.MainWindowHandle; if (w != IntPtr.Zero && SetWindowText(w, want)) p.Title = want; } catch { }
         }
     }
 
-    public void Start() { FloatButton.Start(hub, () => wake.Set()); new Thread(Watch) { IsBackground = true }.Start(); }
+    // ----- comparing the phones -----
+    readonly HashSet<string> accepted = new HashSet<string>();     // mismatches the person looked at and carried on from
+    readonly Dictionary<string, string> homes = new Dictionary<string, string>();
+    volatile string why = "", shownKey = "";
+
+    void CompareLoop()
+    {
+        int done = -1, strikes = 0; bool wasWarned = false, fixedIt = false; DateTime last = DateTime.MinValue; string strikeKey = ""; bool deep = false;
+        while (!closing)
+        {
+            Thread.Sleep(250);
+            try
+            {
+                if (!hub.Together || !settings.Compare || (hub.Paused && hub.CheckName == null) || hub.Count < 2) { strikes = 0; done = hub.Inputs; continue; }
+                int now = hub.Inputs; double quiet = (DateTime.UtcNow - hub.LastInput).TotalSeconds;
+                bool warned = hub.CheckName != null; double idle = (DateTime.UtcNow - last).TotalSeconds;
+                if (warned != wasWarned) { wasWarned = warned; deep = false; }   // just resumed: see at once whether they match
+                bool glance = false;
+                if (strikes == 0 && now == done && deep)
+                {
+                    // Nothing was clicked since the last full check, but someone may have touched a phone, or a call came in.
+                    if (idle < (warned ? 3 : 8)) continue;
+                    glance = !warned;
+                }
+                if (now != done) deep = false;
+                if (quiet < 1.2 && strikes == 0 && now - done < 6) continue;    // let pages load, but don't wait forever during fast clicking
+                string key, text, name; bool full = quiet >= 1.2 && !glance;
+                bool sure = Compare(full, out key, out text, out name); last = DateTime.UtcNow;
+                if (hub.Inputs != now && full) { strikes = 0; continue; }       // clicked meanwhile: the answer is out of date
+                done = now; deep = full || glance;
+                if (!sure) { deep = false; Thread.Sleep(2000); continue; }
+                if (key == null)
+                {
+                    strikes = 0;
+                    if (full && hub.CheckName != null) { hub.MatchAgain = true; fixedIt = true; }
+                    // They match, so the same mismatch later is a new one. Page looks are a judgement, so "it's fine" stays for those.
+                    if (full) lock (accepted) accepted.RemoveWhere(k => !k.Contains("|" + Page.Looks + "|"));
+                    continue;
+                }
+                hub.MatchAgain = false; if (hub.CheckName != null) fixedIt = false;
+                if (hub.CheckName != null || accepted.Contains(key)) { strikes = 0; continue; }
+                strikes = key == strikeKey ? strikes + 1 : 1; strikeKey = key;
+                if (strikes < 2) { Thread.Sleep(1500); continue; }              // one phone may just be slower: look again first
+                strikes = 0;
+                if (!hub.On) continue;
+                Program.Log("Mismatch: " + key.Split('|')[1]);
+                why = text; shownKey = key; hub.CheckName = name; hub.Paused = true; wake.Set();
+                try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
+            }
+            catch (Exception e) { Program.Log("Compare: " + e.GetType().Name); Thread.Sleep(3000); }
+            finally { if (!hub.Paused && shownKey != "") { if (!fixedIt) lock (accepted) accepted.Add(shownKey); fixedIt = false; shownKey = ""; why = ""; } }
+        }
+    }
+
+    // False when a phone couldn't say. "key" is null when all phones match the one being used.
+    bool Compare(bool full, out string key, out string text, out string name)
+    {
+        key = text = name = null;
+        Phone[] open; lock (gate) open = settings.Phones.Where(p => p.IsOpen && p.AdbId != null && p.Link != null && p.Link.Ready).ToArray();
+        var lead = open.FirstOrDefault(p => p.Link == hub.Lead);
+        if (lead == null || open.Length < 2) return false;
+        var pages = new Page[open.Length];
+        Parallel.For(0, open.Length, i =>
+        {
+            string id = open[i].AdbId, home; lock (homes) homes.TryGetValue(open[i].Serial, out home);
+            if (home == null) { home = Page.Home(id); lock (homes) homes[open[i].Serial] = home; }
+            pages[i] = Page.Focus(id, home);
+        });
+        if (pages.Any(p => p == null)) return false;
+        int at = Array.IndexOf(open, lead);
+        if (full && pages.All(p => p.App == pages[at].App && p.Where == pages[at].Where) && pages[at].App != "home screen")
+            Parallel.For(0, open.Length, i => pages[i].Read(open[i].AdbId));
+        for (int i = 0; i < open.Length; i++)
+        {
+            string d = i == at ? null : Page.Difference(pages[at], pages[i]); if (d == null) continue;
+            text = "Check " + open[i].Name + ": " + d + " compared with " + lead.Name + "."; name = open[i].Name;
+            key = open[i].Serial + "|" + d + "|" + pages[at].App + pages[at].Where + "|" + pages[i].App + pages[i].Where; return true;
+        }
+        return true;
+    }
+
+    public void Start() { new Thread(CompareLoop) { IsBackground = true }.Start(); FloatButton.Start(hub, () => wake.Set()); new Thread(Watch) { IsBackground = true }.Start(); }
     public void Stop()
     {
         closing = true; wake.Set();
@@ -609,13 +792,19 @@ class Core
     {
         var devices = Adb.Devices();
         foreach (var gone in serialOf.Keys.Where(k => !devices.Any(d => d.Id == k && d.State == "device")).ToList()) serialOf.Remove(gone);
-        foreach (var d in devices.Where(d => d.State == "offline" && (d.Id.Contains(":") || d.Id.Contains("._tcp")))) Adb.Run(5000, "disconnect", d.Id);
+        // A phone is briefly "offline" while it connects, so only drop it when that lasts.
+        foreach (var d in devices.Where(d => d.Id.Contains(":") || d.Id.Contains("._tcp")))
+        {
+            DateTime since; if (d.State != "offline") { offline.Remove(d.Id); continue; }
+            if (!offline.TryGetValue(d.Id, out since)) { offline[d.Id] = DateTime.UtcNow; continue; }
+            if ((DateTime.UtcNow - since).TotalSeconds > 10) { offline.Remove(d.Id); Adb.Run(5000, "disconnect", d.Id); }
+        }
         var models = new Dictionary<string, string>();
         foreach (var d in devices.Where(d => d.State == "device" && !serialOf.ContainsKey(d.Id)))
         {
             string sn = Adb.Run(8000, "-s", d.Id, "shell", "getprop", "ro.serialno").Trim();
             if (!Regex.IsMatch(sn, @"^[\w.\-]+$")) continue;
-            serialOf[d.Id] = sn;
+            serialOf[d.Id] = sn; Remember(sn, d.Id);
             string model = Adb.Run(8000, "-s", d.Id, "shell", "getprop", "ro.product.model").Trim();
             if (model.Length > 0 && model.Length < 60 && !model.Contains("\n") && !model.Contains("\t")) models[sn] = model;
         }
@@ -624,15 +813,37 @@ class Core
         lock (gate) { missing = Apply(online, models, devices.Any(d => d.State == "unauthorized")); removed = settings.Removed.ToArray(); }
 
         // Phones paired earlier (also from a Terminal) are found here too: pairing is stored for this Windows user, not per program.
-        foreach (var s in Adb.Services().Where(s => s.Kind == "connect"))
+        var found = Adb.Services().Where(s => s.Kind == "connect").ToList();
+        Redial(missing, found);
+        foreach (var s in found)
         {
             var m = Regex.Match(s.Name, @"^adb-(.+)-[^-]+$");
+            if (m.Success) Remember(m.Groups[1].Value, s.Address);
             if (!m.Success || online.ContainsKey(m.Groups[1].Value) || removed.Contains(m.Groups[1].Value)) continue;
             bool known = missing.Contains(m.Groups[1].Value); DateTime last;
             if (!known && tried.TryGetValue(s.Address, out last) && (DateTime.UtcNow - last).TotalSeconds < 20) continue;
             tried[s.Address] = DateTime.UtcNow;
             if (Adb.Connect(s.Address)) wake.Set();
         }
+    }
+
+    void Remember(string serial, string address)
+    {
+        lock (gate)
+        {
+            var p = settings.Phones.FirstOrDefault(x => x.Serial == serial);
+            if (p != null && p.Address != address && ValidAddress(address)) { p.Address = address; Save(); }
+        }
+    }
+
+    // Some Wi-Fi networks are slow to pass on a phone's announcement. Its last address often still works.
+    void Redial(string[] missing, List<MdnsService> found)
+    {
+        if ((DateTime.UtcNow - redialed).TotalSeconds < 12) return;
+        string[] at; lock (gate) at = settings.Phones.Where(p => p.Address != null && missing.Contains(p.Serial) && !found.Any(f => f.Name.StartsWith("adb-" + p.Serial + "-"))).Select(p => p.Address).ToArray();
+        if (at.Length == 0 || Interlocked.Exchange(ref redialing, 1) == 1) return;
+        redialed = DateTime.UtcNow;
+        Task.Run(() => { try { foreach (var a in at) if (Adb.Connect(a)) wake.Set(); } catch { } finally { redialing = 0; } });
     }
 
     string[] Apply(Dictionary<string, string> online, Dictionary<string, string> models, bool unauthorized)
@@ -684,7 +895,7 @@ class Core
         psi.EnvironmentVariables["ADB"] = Adb.Exe;
         var log = new StringBuilder();
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        p.Shown = false; p.Started = DateTime.UtcNow; p.Title = p.Name;
+        p.Shown = false; p.Started = DateTime.UtcNow; p.Title = p.Name; p.Raised = false;
         DataReceivedEventHandler h2 = (s, e) =>
         {
             if (e.Data == null) return;
@@ -818,9 +1029,9 @@ class Core
                     foreach (var q in settings.Phones.Where(q => q.IsOpen)) { q.Reopen = true; CloseScreen(q); }
                     return "ok";
                 }
-                if (arg("key") == "together") { hub.Paused = false; hub.Together = on; wake.Set(); return "ok"; }      // not saved: always off when the app starts
-                if (arg("key") == "paused") { hub.Paused = on; wake.Set(); return "ok"; }
-                if (arg("key") == "autoopen") settings.AutoOpen = on; else if (arg("key") == "dark") settings.DarkPhone = on; else return "bad key";
+                if (arg("key") == "together") { hub.Resume(); hub.Together = on; accepted.Clear(); wake.Set(); return "ok"; }      // not saved: always off when the app starts
+                if (arg("key") == "paused") { if (on) hub.Paused = true; else hub.Resume(); wake.Set(); return "ok"; }
+                if (arg("key") == "autoopen") settings.AutoOpen = on; else if (arg("key") == "dark") settings.DarkPhone = on; else if (arg("key") == "compare") settings.Compare = on; else return "bad key";
                 Save(); return "ok";
             }
             var p = settings.Phones.FirstOrDefault(x => x.Serial == arg("id"));
@@ -851,7 +1062,7 @@ class Core
     {
         lock (gate)
             return "{\"status\":" + J(status) + ",\"autoopen\":" + B(settings.AutoOpen) + ",\"dark\":" + B(settings.DarkPhone) + ",\"quality\":" + J(settings.Quality)
-                + ",\"together\":" + B(hub.Together) + ",\"paused\":" + B(hub.Paused) + ",\"linked\":" + hub.Count + ",\"turned\":" + B(hub.JustTurned)
+                + ",\"together\":" + B(hub.Together) + ",\"paused\":" + B(hub.Paused) + ",\"compare\":" + B(settings.Compare) + ",\"check\":" + J(hub.CheckName ?? "") + ",\"why\":" + J(why) + ",\"again\":" + B(hub.MatchAgain) + ",\"linked\":" + hub.Count + ",\"turned\":" + B(hub.JustTurned)
                 + ",\"note\":" + J(note) + ",\"noteId\":" + noteId
                 + ",\"pair\":" + J(pair == null ? "" : pair.Message) + ",\"pairAddress\":" + J(pair == null ? "" : pair.Auto) + ",\"paired\":" + B(pair != null && pair.Done)
                 + ",\"phones\":[" + string.Join(",", settings.Phones.Select(p => "{\"id\":" + J(p.Serial) + ",\"name\":" + J(p.Name) + ",\"state\":\"" + p.State + "\"}").ToArray()) + "]}";
@@ -951,7 +1162,7 @@ static class Program
     static string FindBrowser()
     {
         string set = Environment.GetEnvironmentVariable("PHOENIX_BROWSER"); if (!string.IsNullOrEmpty(set)) return set;
-        foreach (var exe in new[] { "msedge.exe", "chrome.exe" })
+        foreach (var exe in new[] { "msedge.exe", "chrome.exe", "brave.exe", "vivaldi.exe", "firefox.exe" })
         {
             foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
                 try
@@ -960,11 +1171,32 @@ static class Program
                     { var v = key == null ? null : key.GetValue(null) as string; if (v != null && File.Exists(v.Trim('"'))) return v.Trim('"'); }
                 }
                 catch { }
-            string rel = exe == "msedge.exe" ? @"Microsoft\Edge\Application\msedge.exe" : @"Google\Chrome\Application\chrome.exe";
+            string rel = exe == "msedge.exe" ? @"Microsoft\Edge\Application\msedge.exe" : exe == "chrome.exe" ? @"Google\Chrome\Application\chrome.exe"
+                : exe == "brave.exe" ? @"BraveSoftware\Brave-Browser\Application\brave.exe" : exe == "vivaldi.exe" ? @"Vivaldi\Application\vivaldi.exe" : @"Mozilla Firefox\firefox.exe";
             foreach (var root in new[] { "ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA" })
             { var r = Environment.GetEnvironmentVariable(root); if (r != null && File.Exists(Path.Combine(r, rel))) return Path.Combine(r, rel); }
         }
         return null;
+    }
+
+    // Firefox has no app windows, so this gives Phoenix its own Firefox profile with the tabs and address bar hidden.
+    // The person's own Firefox, with its tabs and sign-ins, is not involved.
+    static void Firefox(string browser, string url, int left)
+    {
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "firefox");
+        Directory.CreateDirectory(Path.Combine(dir, "chrome"));
+        File.WriteAllLines(Path.Combine(dir, "user.js"), new[]
+        {
+            "toolkit.legacyUserProfileCustomizations.stylesheets|true", "browser.tabs.inTitlebar|0", "browser.shell.checkDefaultBrowser|false",
+            "browser.aboutwelcome.enabled|false", "browser.startup.homepage_override.mstone|\"ignore\"", "browser.startup.page|0",
+            "browser.sessionstore.resume_from_crash|false", "browser.warnOnQuit|false", "browser.tabs.warnOnClose|false", "termsofuse.bypassNotification|true",
+            "datareporting.policy.dataSubmissionPolicyBypassNotification|true", "datareporting.healthreport.uploadEnabled|false", "toolkit.telemetry.enabled|false",
+            "signon.rememberSignons|false", "browser.translations.automaticallyPopup|false", "sidebar.revamp|false", "sidebar.verticalTabs|false"
+        }.Select(p => "user_pref(\"" + p.Split('|')[0] + "\", " + p.Split('|')[1] + ");").ToArray());
+        File.WriteAllText(Path.Combine(dir, "chrome", "userChrome.css"), "#navigator-toolbox, #sidebar-main, #sidebar-box, #sidebar-splitter { display: none !important; }");
+        string size = Path.Combine(dir, "xulstore.json");
+        if (!File.Exists(size)) File.WriteAllText(size, "{\"chrome://browser/content/browser.xhtml\":{\"main-window\":{\"screenX\":\"" + left + "\",\"screenY\":\"20\",\"width\":\"940\",\"height\":\"840\",\"sizemode\":\"normal\"}}}");
+        Process.Start(new ProcessStartInfo(browser, "-no-remote -profile " + Adb.Quote(dir) + " " + url) { UseShellExecute = false });
     }
 
     static void OpenWindow(string url)
@@ -975,9 +1207,11 @@ static class Program
             try
             {
                 string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "window");
+                var wa = Screen.PrimaryScreen.WorkingArea; int left = Math.Max(wa.Left, wa.Right - 950);   // phones open on the left
+                if (Path.GetFileName(browser).ToLowerInvariant().Contains("firefox")) { Firefox(browser, url, left); return; }
                 Directory.CreateDirectory(data);
                 Process.Start(new ProcessStartInfo(browser, "--app=" + url + " --user-data-dir=" + Adb.Quote(data) +
-                    " --window-size=940,840 --no-first-run --no-default-browser-check --disable-sync --disable-background-mode --disable-extensions") { UseShellExecute = false });
+                    " --window-size=940,840 --window-position=" + left + ",20 --no-first-run --no-default-browser-check --disable-sync --disable-background-mode --disable-extensions") { UseShellExecute = false });
                 return;
             }
             catch (Exception e) { Log("Browser failed: " + e.Message); }

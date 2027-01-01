@@ -6,12 +6,13 @@ An open-source screen caster for Android. See and control your phones from a Win
 - Finds paired phones again by itself, even when their address changes.
 - Add, rename and remove as many phones as you like, and open them side by side.
 - Control all phones together: clicks, swipes and typing on one phone are repeated on the others, scaled to each screen. A floating button pauses it so you can fix one phone.
+- Warns you when the phones stop matching: it pauses shared control and names the phone to check. It compares the open app, page layout and typed text, in memory only, and never names, messages or pictures.
 - Three picture settings, from least delay to sharpest.
 - Material 3 Expressive design, with light and dark themes.
 
 ## Requirements
 
-- Windows 10 or 11 (64-bit), with Microsoft Edge or Google Chrome
+- Windows 10 or 11 (64-bit), with Microsoft Edge, Google Chrome, Brave, Vivaldi or Firefox
 - Android 11 or newer, on the same Wi-Fi network as the computer
 
 ## Build
