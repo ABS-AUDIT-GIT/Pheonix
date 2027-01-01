@@ -1,0 +1,213 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Phone Screens</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--primary:#006b66;--on-primary:#e1fffc;--primary-container:#6af1e9;--on-primary-container:#005854;--secondary:#6e5d2f;--on-secondary:#fff8ef;--secondary-container:#fee6ab;--on-secondary-container:#635326;--tertiary:#795a00;--on-tertiary:#fff8f0;--tertiary-container:#fac84f;--on-tertiary-container:#594200;--error:#ac3434;--on-error:#fff7f6;--error-container:#f56965;--on-error-container:#65000b;--surface:#e6feff;--on-surface:#00393b;--on-surface-variant:#2a686b;--surface-container-lowest:#ffffff;--surface-container-low:#d4fbfd;--surface-container:#c8f6f9;--surface-container-high:#bcf2f5;--surface-container-highest:#b0edf1;--outline:#488487;--outline-variant:#80bcc0;--inverse-surface:#001112;--inverse-on-surface:#84a3a4;--inverse-primary:#73faf2;--fast-spatial:345ms linear(0,0.0329,0.1169,0.2326,0.3641,0.4987,0.6271,0.7432,0.843,0.9249,0.9887,1.0356,1.0672,1.0858,1.0939,1.0939,1.0881,1.0784,1.0665,1.0537,1.0412,1.0295,1.0193,1.0107,1.0038,0.9986,0.9949,0.9926,0.9914,0.991,0.9913,0.9921,0.9931,0.9943,0.9955,0.9967,1);--default-spatial:410ms linear(0,0.0219,0.0776,0.1548,0.2439,0.3375,0.4305,0.5193,0.6013,0.6753,0.7406,0.7971,0.8451,0.8851,0.9179,0.9443,0.9651,0.9812,0.9932,1.0019,1.0079,1.0118,1.014,1.015,1.0151,1.0145,1.0135,1.0123,1.0109,1.0095,1.0081,1.0068,1.0056,1.0045,1.0036,1.0028,1);--slow-spatial:565ms linear(0,0.0219,0.0776,0.1548,0.2438,0.3374,0.4304,0.5191,0.6012,0.6752,0.7405,0.797,0.845,0.885,0.9178,0.9442,0.9651,0.9811,0.9931,1.0018,1.0079,1.0118,1.014,1.015,1.0151,1.0145,1.0135,1.0123,1.0109,1.0095,1.0081,1.0068,1.0056,1.0045,1.0036,1.0028,1);--fast-effects:135ms linear(0,0.0229,0.079,0.1535,0.2366,0.3214,0.4037,0.4809,0.5517,0.6153,0.6718,0.7214,0.7645,0.8016,0.8335,0.8606,0.8837,0.9031,0.9195,0.9333,0.9448,0.9544,0.9624,0.969,0.9745,0.979,0.9828,0.9859,0.9885,0.9906,0.9923,0.9937,0.9949,0.9958,0.9966,0.9972,1);--default-effects:210ms linear(0,0.0233,0.0803,0.1558,0.2397,0.3253,0.4082,0.4858,0.5567,0.6204,0.6768,0.7261,0.7689,0.8058,0.8373,0.8641,0.8868,0.9059,0.922,0.9355,0.9467,0.9561,0.9638,0.9703,0.9756,0.98,0.9836,0.9866,0.989,0.9911,0.9927,0.9941,0.9952,0.9961,0.9968,0.9974,1);--slow-effects:295ms linear(0,0.023,0.0794,0.1542,0.2374,0.3225,0.4049,0.4823,0.5531,0.6168,0.6732,0.7227,0.7657,0.8028,0.8346,0.8616,0.8846,0.9039,0.9202,0.9339,0.9453,0.9549,0.9628,0.9694,0.9748,0.9793,0.983,0.9861,0.9886,0.9907,0.9924,0.9938,0.9949,0.9959,0.9966,0.9973,1);}
+@media(prefers-color-scheme:dark){:root{--primary:#c3fffa;--on-primary:#006763;--primary-container:#9ff4ee;--on-primary-container:#005e5a;--secondary:#d5c5a1;--on-secondary:#493f24;--secondary-container:#2d250c;--on-secondary-container:#b1a380;--tertiary:#ffd884;--on-tertiary:#644a00;--tertiary-container:#fac84f;--on-tertiary-container:#594200;--error:#ff716c;--on-error:#490006;--error-container:#8a1a1e;--on-error-container:#ff9993;--surface:#001112;--on-surface:#c2edf0;--on-surface-variant:#89b3b5;--surface-container-lowest:#000000;--surface-container-low:#001718;--surface-container:#001d1f;--surface-container-high:#002426;--surface-container-highest:#002b2d;--outline:#537c7f;--outline-variant:#254e51;--inverse-surface:#e7feff;--inverse-on-surface:#44595a;--inverse-primary:#006b66}}
+
+@font-face{font-family:"Google Sans Flex";src:url(font.woff2) format("woff2");font-weight:1 1000}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:400 16px/24px "Google Sans Flex","Segoe UI",sans-serif;font-variation-settings:"ROND" 100;background:var(--surface);color:var(--on-surface);overflow:hidden;user-select:none}
+button{font:inherit;font-variation-settings:inherit;color:inherit;border:0;background:none;cursor:pointer}
+svg{display:block;fill:currentColor}
+:focus-visible{outline:3px solid var(--secondary);outline-offset:3px}
+#app{height:100%;display:flex;flex-direction:column;padding:28px 32px 24px;gap:20px;max-width:1100px;margin:auto}
+header{display:flex;align-items:center;gap:16px}
+h1{font-size:45px;line-height:52px;font-weight:650;letter-spacing:-.5px;flex:1}
+#status{color:var(--on-surface-variant);min-height:24px}
+/* buttons: full corners at rest, squarer while pressed (M3 Expressive shape morph) */
+.btn{position:relative;overflow:hidden;height:56px;padding:0 24px;border-radius:28px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--secondary-container);color:var(--on-secondary-container);transition:border-radius var(--fast-spatial),transform var(--fast-spatial),background-color var(--default-effects),color var(--default-effects),opacity var(--default-effects)}
+.btn svg{width:24px;height:24px;flex:none}
+.btn::after,.icon::after,.seg button::after{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity var(--fast-effects);pointer-events:none}
+.btn:hover::after,.icon:hover::after,.seg button:hover::after{opacity:.08}.btn:active::after,.icon:active::after,.seg button:active::after{opacity:.12}
+.btn:active{border-radius:14px;transform:scale(.97)}
+.btn.main{background:var(--primary);color:var(--on-primary)}
+.btn.text{background:none;color:var(--primary)}
+.btn.danger{background:var(--error);color:var(--on-error)}
+.btn[disabled]{background:color-mix(in srgb,var(--on-surface) 10%,transparent);color:color-mix(in srgb,var(--on-surface) 55%,transparent);pointer-events:none}
+.big{height:80px;font-size:22px;padding:0 36px;border-radius:40px}.big:active{border-radius:22px}.big svg{width:30px;height:30px}
+.icon{position:relative;overflow:hidden;width:48px;height:48px;border-radius:24px;display:grid;place-items:center;color:inherit;transition:border-radius var(--fast-spatial),background-color var(--default-effects)}
+.icon:active{border-radius:12px}.icon svg{width:24px;height:24px}
+#help{background:var(--surface-container-high);color:var(--on-surface-variant)}
+/* cards */
+#cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;overflow:auto;align-content:stretch;grid-auto-rows:minmax(max-content,1fr)}
+.card{position:relative;background:var(--surface-container-high);color:var(--on-surface);border-radius:36px;padding:20px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:270px;transition:background-color var(--slow-effects),color var(--slow-effects),border-radius var(--slow-spatial)}
+.card>*{flex-shrink:0}
+.card.in{animation:pop var(--slow-spatial) both}
+.card.out{animation:pop var(--default-effects) reverse both}
+@keyframes pop{from{transform:translateY(60px) scale(.85);opacity:0}}
+.card.ready{background:var(--secondary-container);color:var(--on-secondary-container)}
+.card.opening,.card.open{background:var(--tertiary-container);color:var(--on-tertiary-container);border-radius:56px}
+.card .tools{position:absolute;top:12px;right:12px;display:flex}
+.card h2{font-size:28px;line-height:36px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card p{text-align:center;min-height:24px;margin-bottom:12px}
+.card .btn{min-width:190px}
+.ready .btn{background:var(--primary);color:var(--on-primary)}
+.open .btn,.opening .btn{background:var(--tertiary);color:var(--on-tertiary)}
+.off .btn{background:var(--surface-container-lowest);color:var(--on-surface)}
+.shape{position:relative;width:112px;height:112px;margin-bottom:4px;color:var(--outline-variant)}
+.shape>svg.s{width:100%;height:100%;overflow:visible}
+.shape>svg.i{position:absolute;inset:0;margin:auto;width:48px;height:48px;color:var(--on-surface-variant);transition:transform var(--default-spatial)}
+.shape path{transition:fill var(--slow-effects)}
+.ready .shape{color:var(--primary)}.ready .shape .i{color:var(--on-primary)}
+.opening .shape,.open .shape{color:var(--tertiary)}.opening .i,.open .i{color:var(--on-tertiary)!important}
+.open .i{transform:scale(1.15)}
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--on-surface-variant)}
+.empty h2{font-size:28px;line-height:36px;color:var(--on-surface);font-weight:600}
+/* footer */
+.row{display:flex;gap:12px}.row .main{flex:1}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.opt{display:flex;align-items:center;gap:16px;padding:12px 18px;background:var(--surface-container);cursor:pointer;min-height:64px;line-height:20px}
+.opt:first-child{border-radius:24px 6px 6px 24px}.opt:last-child{border-radius:6px 24px 24px 6px}
+.opt span{flex:1}
+.sw{appearance:none;flex:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--outline);background:var(--surface-container-highest);position:relative;cursor:pointer;transition:background-color var(--default-effects),border-color var(--default-effects)}
+.sw::before{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:12px;background:var(--outline);transition:all var(--fast-spatial)}
+.sw:checked{background:var(--primary);border-color:var(--primary)}.sw:checked::before{left:22px;top:2px;width:24px;height:24px;background:var(--on-primary)}
+.sw:active::before{width:28px;height:28px;top:0;left:0}.sw:checked:active::before{left:20px;top:0;width:28px;height:28px}
+/* add sheet + dialogs */
+dialog{border:0;padding:0;margin:auto;color:var(--on-surface);background:var(--surface-container-high);border-radius:32px;max-width:calc(100vw - 32px);max-height:calc(100vh - 24px);overflow:auto;opacity:0;transform:translateY(80px) scale(.9);transition:transform var(--default-spatial),opacity var(--default-effects),overlay .3s allow-discrete,display .3s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(80px) scale(.9)}}
+dialog::backdrop{background:#0000;transition:background-color .3s,overlay .3s allow-discrete,display .3s allow-discrete}
+dialog[open]::backdrop{background:#0006}
+@starting-style{dialog[open]::backdrop{background:#0000}}
+.dlg{padding:28px;display:flex;flex-direction:column;gap:16px;width:480px;max-width:100%}
+.dlg h2{font-size:28px;line-height:36px;font-weight:600}.dlg .end{display:flex;justify-content:flex-end;gap:8px}
+.dlg p{white-space:pre-line;color:var(--on-surface-variant)}
+#add .dlg{width:800px}
+.steps{display:grid;gap:4px;padding:0;list-style:none;counter-reset:n}
+.steps li{counter-increment:n;background:var(--surface-container-lowest);padding:10px 16px 10px 12px;display:flex;gap:12px;align-items:center;border-radius:6px;line-height:22px}
+.steps li:first-child{border-radius:20px 20px 6px 6px}.steps li:last-child{border-radius:6px 6px 20px 20px}
+.steps li::before{content:counter(n);flex:none;width:32px;height:32px;border-radius:12px;display:grid;place-items:center;background:var(--primary-container);color:var(--on-primary-container);font-weight:700}
+.seg{display:flex;gap:4px}.qual{display:flex;align-items:center;gap:20px;font-weight:600}.qual .seg{flex:1}
+.seg button{position:relative;overflow:hidden;flex:1;height:48px;border-radius:10px;background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center;transition:border-radius var(--fast-spatial),flex-grow var(--fast-spatial),background-color var(--default-effects),color var(--default-effects)}
+.seg button:first-child{border-radius:24px 10px 10px 24px}.seg button:last-child{border-radius:10px 24px 24px 10px}
+.seg button[aria-selected=true],.seg button[aria-checked=true]{background:var(--secondary);color:var(--on-secondary);border-radius:24px;flex-grow:1.15}
+.seg svg{width:22px;height:22px}
+.pane{display:grid;grid-template-columns:1fr 250px;gap:20px;align-items:center;min-height:250px}
+.pane[hidden]{display:none}.pane>*{animation:slide var(--default-spatial) both}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+#qr{width:250px;height:250px;background:#fff;border-radius:28px;padding:8px}#qr svg{width:100%;height:100%;fill:#000}
+.fields{display:grid;gap:14px}
+label.f{display:grid;gap:4px;font-size:14px;line-height:20px;color:var(--on-surface-variant)}
+input.t{font:inherit;font-size:18px;height:56px;padding:0 16px;border-radius:16px;border:2px solid var(--outline-variant);background:var(--surface-container-lowest);color:var(--on-surface);width:100%;user-select:text;transition:border-color var(--fast-effects)}
+input.t:focus{outline:0;border-color:var(--primary)}
+#code{font-size:32px;font-weight:700;letter-spacing:10px}
+.wait{display:flex;gap:14px;align-items:center;flex:1;font-weight:500;min-height:48px;line-height:22px}
+.wait svg{width:44px;height:44px;flex:none;color:var(--primary);overflow:visible}
+.err{color:var(--error);min-height:20px;font-size:14px}
+#snack{position:fixed;left:50%;bottom:28px;transform:translate(-50%,140px) scale(.9);background:var(--inverse-surface);color:var(--inverse-on-surface);padding:14px 24px;border-radius:24px;max-width:80vw;transition:transform var(--default-spatial);pointer-events:none;z-index:9}
+#snack.on{transform:translate(-50%,0)}
+@media(max-width:720px){#app{padding:20px 16px}.opts,.pane{grid-template-columns:1fr}.opt:first-child{border-radius:24px 24px 6px 6px}.opt:last-child{border-radius:6px 6px 24px 24px}h1{font-size:36px}.big{font-size:18px;padding:0 22px}#qr{margin:auto}}
+@media(max-height:640px){.card{min-height:230px}.shape{width:84px;height:84px}.shape>svg.i{width:34px;height:34px}.big{height:60px}#app{gap:12px;padding-block:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style></head><body>
+<div id="app">
+<header><h1>Phone Screens</h1><button class="icon" id="help" aria-label="Help"></button></header>
+<div id="status" role="status">Starting…</div>
+<main id="cards"></main>
+<div class="row"><button class="btn big main" id="all" disabled></button><button class="btn big" id="addBtn"></button></div>
+<div class="qual"><span id="qT">Picture</span><div class="seg" role="radiogroup" aria-labelledby="qT" id="qual"><button role="radio" data-q="smooth">Smoothest</button><button role="radio" data-q="balanced">Balanced</button><button role="radio" data-q="sharp">Sharpest</button></div></div>
+<div class="opts">
+<label class="opt"><span>Open screens by themselves when the phones connect</span><input type="checkbox" class="sw" id="autoopen" role="switch"></label>
+<label class="opt"><span>Keep the phones’ own screens dark while I use them here</span><input type="checkbox" class="sw" id="dark" role="switch"></label></div>
+</div>
+<dialog id="add" aria-labelledby="addT"><div class="dlg"><h2 id="addT">Add a phone</h2>
+<ol class="steps"><li><span>On the phone, open <b>Settings › About phone › Software information</b> and tap <b>Build number</b> 7 times. Skip this if you’ve done it before.</span></li>
+<li><span>Open <b>Settings › Developer options › Wireless debugging</b>. Turn it on, then tap the words to open its page.</span></li></ol>
+<div class="seg" role="tablist"><button role="tab" id="tQr" aria-selected="true"></button><button role="tab" id="tCode" aria-selected="false"></button></div>
+<div class="pane" id="pQr"><ol class="steps" style="counter-reset:n 2"><li><span>Tap <b>Pair device with QR code</b>.</span></li><li><span>Point the phone at this picture. The rest happens by itself.</span></li></ol><div id="qr"></div></div>
+<div class="pane" id="pCode" hidden><ol class="steps" style="counter-reset:n 2"><li><span>Tap <b>Pair device with pairing code</b> and keep that pop-up open.</span></li><li><span>Type the 6-digit code from the pop-up.</span></li><li><span>The address usually fills in by itself. If not, copy it from the same pop-up.</span></li></ol>
+<div class="fields"><label class="f">6-digit code<input class="t" id="code" inputmode="numeric" maxlength="6" autocomplete="off"></label><label class="f">Address in the pop-up<input class="t" id="addr" placeholder="192.168.1.5:37123" autocomplete="off"></label><button class="btn main" id="pairGo">Connect this phone</button></div></div>
+<div class="end"><div class="wait" role="status"><svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><path id="loader"/></svg><span id="pairMsg"></span></div><button class="btn text" id="addX">Cancel</button></div>
+</div></dialog>
+<dialog id="ask" aria-labelledby="askT"><form class="dlg" method="dialog"><h2 id="askT"></h2><p id="askP"></p><input class="t" id="askI" autocomplete="off"><div class="err" id="askE"></div><div class="end"><button type="button" class="btn text" id="askX">Cancel</button><button class="btn main" id="askOk">OK</button></div></form></dialog>
+<div id="snack" role="alert"></div>
+<script>
+const IC={"add":"M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z","arrow_back":"m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z","check_circle":"m424-408-86-86q-11-11-28-11t-28 11q-11 11-11 28t11 28l114 114q12 12 28 12t28-12l226-226q11-11 11-28t-11-28q-11-11-28-11t-28 11L424-408Zm56 328q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z","close":"M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z","delete":"M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm120-160q17 0 28.5-11.5T440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280Zm160 0q17 0 28.5-11.5T600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280Z","edit":"M160-120q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm544-528 56-56-56-56-56 56 56 56Z","help":"M478-240q21 0 35.5-14.5T528-290q0-21-14.5-35.5T478-340q-21 0-35.5 14.5T428-290q0 21 14.5 35.5T478-240Zm2 160q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm4-572q25 0 43.5 16t18.5 40q0 22-13.5 39T502-525q-23 20-40.5 44T444-427q0 14 10.5 23.5T479-394q15 0 25.5-10t13.5-25q4-21 18-37.5t30-31.5q23-22 39.5-48t16.5-58q0-51-41.5-83.5T484-720q-38 0-72.5 16T359-655q-7 12-4.5 25.5T368-609q14 8 29 5t25-17q11-15 27.5-23t34.5-8Z","link":"M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h120q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h240q17 0 28.5 11.5T640-480q0 17-11.5 28.5T600-440H360Zm200 160q-17 0-28.5-11.5T520-320q0-17 11.5-28.5T560-360h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H560Z","more_vert":"M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z","open_in_new":"M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h560v-240q0-17 11.5-28.5T800-480q17 0 28.5 11.5T840-440v240q0 33-23.5 56.5T760-120H200Zm560-584L416-360q-11 11-28 11t-28-11q-11-11-11-28t11-28l344-344H600q-17 0-28.5-11.5T560-800q0-17 11.5-28.5T600-840h200q17 0 28.5 11.5T840-800v200q0 17-11.5 28.5T800-560q-17 0-28.5-11.5T760-600v-104Z","phonelink_ring":"M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v120q0 17-11.5 28.5T720-680q-17 0-28.5-11.5T680-720H280v480h400q0-17 11.5-28.5T720-280q17 0 28.5 11.5T760-240v120q0 33-23.5 56.5T680-40H280Zm641-440q0 50-16 96.5T859-298q-10 13-26.5 13.5T804-296q-11-11-11.5-28t9.5-31q19-27 29-59t10-66q0-34-10-66t-29-59q-10-14-9.5-31t11.5-28q12-12 28.5-11.5T859-662q30 39 46 85.5t16 96.5Zm-140 0q0 32-12.5 61.5T734-366q-5 5-13 8.5t-16 3.5q-17 0-29-12t-12-29q0-8 3.5-16t8.5-13q12-12 18.5-25.5T701-480q0-15-7-30t-18-26q-5-5-8.5-13t-3.5-16q0-17 12-29t29-12q8 0 16 3.5t13 8.5q22 23 34.5 52.5T781-480Z","pin":"M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm123-200q10 0 16.5-6.5T306-383v-191q0-11-7.5-18.5T280-600q-5 0-9.5 1.5T262-594l-45 32q-7 5-8.5 13t3.5 16q5 8 13.5 9.5T242-527l18-13v157q0 10 6.5 16.5T283-360Zm121 0h116q8 0 14-6t6-14q0-8-6-14t-14-6h-74l-2-2q21-20 34.5-34t21.5-22q18-18 27-36t9-38q0-29-22-48.5T458-600q-20 0-38 9.5T391-564q-5 7-1 15t12 11q8 3 16 0t14-9q5-5 11.5-8t14.5-3q15 0 24.5 8t9.5 20q0 11-4 20.5T470-486l-13 13-19 19-48 48q-2 2-6 14v12q0 8 6 14t14 6Zm276 0q36 0 58-20t22-52q0-18-10-32t-28-22v-2q14-8 22-20.5t8-29.5q0-27-21-44.5T678-600q-20 0-37 9.5T613-567q-5 7-1 14t12 11q8 3 16 .5t14-8.5q5-5 11-7.5t13-2.5q13 0 21.5 7.5T708-534q0 14-10 22t-26 8q-8 0-14 6t-6 14q0 8 6 14t14 6q20 0 32 8t12 22q0 13-11 22.5t-25 9.5q-12 0-20-4t-14-13q-5-7-12.5-9.5t-15.5.5q-9 4-13 11.5t0 15.5q11 20 30 30.5t45 10.5Z","qr_code_2":"M520-120v-80h80v80h-80Zm-80-80v-200h80v200h-80Zm320-120v-160h80v160h-80Zm-80-160v-80h80v80h-80Zm-480 80v-80h80v80h-80Zm-80-80v-80h80v80h-80Zm360-280v-80h80v80h-80ZM180-660h120v-120H180v120Zm-60 20v-160q0-17 11.5-28.5T160-840h160q17 0 28.5 11.5T360-800v160q0 17-11.5 28.5T320-600H160q-17 0-28.5-11.5T120-640Zm60 460h120v-120H180v120Zm-60 20v-160q0-17 11.5-28.5T160-360h160q17 0 28.5 11.5T360-320v160q0 17-11.5 28.5T320-120H160q-17 0-28.5-11.5T120-160Zm540-500h120v-120H660v120Zm-60 20v-160q0-17 11.5-28.5T640-840h160q17 0 28.5 11.5T840-800v160q0 17-11.5 28.5T800-600H640q-17 0-28.5-11.5T600-640Zm80 520v-120h-80v-80h160v120h80v80H680ZM520-400v-80h160v80H520Zm-160 0v-80h-80v-80h240v80h-80v80h-80Zm40-200v-160h80v80h80v80H400Zm-190-90v-60h60v60h-60Zm0 480v-60h60v60h-60Zm480-480v-60h60v60h-60Z","smartphone":"M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v720q0 33-23.5 56.5T680-40H280Zm0-200h400v-480H280v480Z","wifi_off":"M762-84 414-434q-31 7-59.5 19T301-386q-21 14-46.5 14.5T212-389q-18-18-16.5-43.5T217-473q23-17 48.5-31t52.5-26l-90-90q-26 14-50.5 29.5T130-557q-20 16-45.5 16T42-559q-18-18-17-43t21-41q22-18 45-34.5t49-30.5l-56-56q-11-11-11-28t11-28q11-11 28-11t28 11l679 679q12 12 12 28.5T819-84q-12 11-28.5 11.5T762-84Zm-282-36q-42 0-71-29.5T380-220q0-42 29-71t71-29q42 0 71 29t29 71q0 41-29 70.5T480-120Zm273-275q-16 16-37.5 15.5T678-396l-10-10-10-10-96-96q-13-13-5-27t28-9q45 11 85.5 31t75.5 47q18 14 20.5 36.5T753-395Zm165-164q-17 18-42 18.5T831-556q-72-59-161.5-91.5T480-680q-21 0-40.5 1.5T400-674q-25 4-45-10.5T331-724q-4-25 11-45t40-24q24-4 48.5-5.5T480-800q125 0 235.5 41.5T914-644q20 17 21 42t-17 43Z"};
+const $=i=>document.getElementById(i),ic=(n,c='')=>`<svg class="${c}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+/* Material shapes, from MaterialShapes.java in material-components-android: rounded polygons sampled as radius per angle */
+const N=180;
+function rounded(v){ // v: [x,y,cornerRadius]; corners become circular arcs, as in androidx.graphics.shapes with no smoothing
+  const n=v.length,pts=[],side=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const cut=v.map((p,i)=>{const a=v[(i+n-1)%n],b=v[(i+1)%n],la=side(a,p),lb=side(b,p),cos=((a[0]-p[0])*(b[0]-p[0])+(a[1]-p[1])*(b[1]-p[1]))/la/lb,h=Math.acos(Math.max(-1,Math.min(1,cos)))/2;return p[2]/Math.tan(h)});
+  v.forEach((p,i)=>{const a=v[(i+n-1)%n],b=v[(i+1)%n],la=side(a,p),lb=side(b,p);
+    const c=cut[i]*Math.min(1,la/(cut[i]+cut[(i+n-1)%n]||1),lb/(cut[i]+cut[(i+1)%n]||1));
+    const A=[p[0]+(a[0]-p[0])*c/la,p[1]+(a[1]-p[1])*c/la],B=[p[0]+(b[0]-p[0])*c/lb,p[1]+(b[1]-p[1])*c/lb];
+    const ua=[(a[0]-p[0])/la,(a[1]-p[1])/la],ub=[(b[0]-p[0])/lb,(b[1]-p[1])/lb],cos=ua[0]*ub[0]+ua[1]*ub[1],w=Math.sqrt((1+cos)/2);
+    for(let k=0;k<=12;k++){const t=k/12,q=(1-t)*(1-t),r=2*t*(1-t)*w,s=t*t,d=q+r+s;pts.push([(q*A[0]+r*p[0]+s*B[0])/d,(q*A[1]+r*p[1]+s*B[1])/d])}});
+  return radial(pts)}
+function radial(p){const out=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI,c=Math.cos(t),s=Math.sin(t);let best=0;
+  for(let j=0;j<p.length;j++){const a=p[j],b=p[(j+1)%p.length],ax=a[0]*c+a[1]*s,ay=-a[0]*s+a[1]*c,bx=b[0]*c+b[1]*s,by=-b[0]*s+b[1]*c;
+    if((ay<=0&&by>=0)||(ay>=0&&by<=0)){const x=ay===by?Math.max(ax,bx):ax+(bx-ax)*(-ay)/(by-ay);if(x>best)best=x}}out.push(best)}
+  const m=Math.max(...out);return out.map(r=>r/m)}
+const star=(n,inner,r)=>rounded(Array.from({length:2*n},(_,i)=>{const R=i%2?inner:1,t=Math.PI*i/n-Math.PI/2;return[R*Math.cos(t),R*Math.sin(t),r]}));
+const around=(tpl,n)=>rounded(Array.from({length:n},(_,k)=>tpl.map(([x,y,r])=>{const t=2*Math.PI*k/n,X=x-.5,Y=y-.5;return[X*Math.cos(t)-Y*Math.sin(t),X*Math.sin(t)+Y*Math.cos(t),r]})).flat());
+const ell=(b,rot)=>Array.from({length:N},(_,i)=>{const t=i/N*2*Math.PI-rot;return b/Math.hypot(b*Math.cos(t),Math.sin(t))});
+const pill=Array.from({length:N},(_,i)=>{const t=i/N*2*Math.PI+Math.PI/4,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t)),h=.62,d=1-h;return s*d<=c*h&&c?(d*c+Math.sqrt(h*h-d*d*s*s)):Math.min(1,h/s)});
+const SH={burst:around([[.193,.277,.053],[.176,.055,.053]],10),cookie9:star(9,.8,.5),pentagon:around([[.5,-.009,.172]],5),pill,sunny:star(8,.8,.15),cookie4:around([[1.237,1.236,.258],[.5,.918,.233]],4),oval:ell(.64,-Math.PI/4),circle:Array(N).fill(1),cookie12:star(12,.8,.5)};
+const LOAD=['burst','cookie9','pentagon','pill','sunny','cookie4','oval'];
+const path=(a,b,f,rot)=>{let d='';for(let i=0;i<N;i++){const r=a[i]+(b[i]-a[i])*f,t=i/N*2*Math.PI+rot;d+=(i?'L':'M')+(r*Math.cos(t)).toFixed(3)+' '+(r*Math.sin(t)).toFixed(3)}return d+'Z'};
+const spr=(t,z=.6,k=200)=>{const w=Math.sqrt(k),d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
+/* Loading indicator: 650 ms per shape, 50 degrees steady + 90 degrees sprung turn, as in LoadingIndicatorAnimatorDelegate.java */
+function loading(el,ms){const k=Math.floor(ms/650),t=(ms%650)/650,f=spr(t*.65);el.setAttribute('d',path(SH[LOAD[k%7]],SH[LOAD[(k+1)%7]],f,(140*k+50*t+90*f)*Math.PI/180))}
+const anim=new Map(); // phone -> {from,to,start}
+const shapeOf={off:'circle',ready:'cookie4',open:'cookie12'};
+let raf=0;
+function frame(now){raf=0;let more=false;
+  if($('add').open){loading($('loader'),calm.matches?0:now);more=!calm.matches}
+  for(const c of document.querySelectorAll('.card')){const a=anim.get(c),p=c.querySelector('.s path');if(!a)continue;
+    if(a.state==='opening'&&!calm.matches){loading(p,now);more=true;continue}
+    const t=calm.matches?9:(now-a.start)/1000,f=t>1.2?1:spr(t,.6,200),rot=a.state==='open'&&!calm.matches?now/9000:0;
+    a.cur=a.from.map((r,i)=>r+(a.to[i]-r)*f);p.setAttribute('d',path(a.cur,a.cur,0,rot+(1-f)*-1.2));
+    if(t<=1.2||rot)more=true}
+  if(more&&!raf)raf=requestAnimationFrame(frame)}
+const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+async function api(a,p={}){try{const r=await fetch('api/'+a,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(p)});return await r.text()}catch{snack('Phone Screens has stopped. Close this window and open it again.');return 'error'}}
+let st={phones:[]},snT;
+function snack(m){$('snack').textContent=m;$('snack').classList.add('on');clearTimeout(snT);snT=setTimeout(()=>$('snack').classList.remove('on'),m.length<40?2500:6000)}
+const TXT={off:'Looking for it. Turn on Wireless debugging.',ready:'Ready',opening:'Opening…',open:'Screen is open'};
+const BTN={off:['link','Type address'],ready:['open_in_new','Open screen'],opening:['close','Cancel'],open:['close','Close screen']};
+function render(s){st=s;$('status').textContent=s.status;$('autoopen').checked=s.autoopen;$('dark').checked=s.dark;for(const b of $('qual').children)b.ariaChecked=b.dataset.q===s.quality;$('all').disabled=!s.phones.some(p=>p.state==='ready');
+  const box=$('cards'),seen=new Set();box.querySelector('.empty')?.remove();
+  for(const p of s.phones){seen.add(p.id);let c=[...box.children].find(x=>x.dataset.id===p.id);
+    if(!c){c=document.createElement('section');c.dataset.id=p.id;c.className='card in';
+      c.innerHTML=`<div class="tools"><button class="icon" data-a="rename" aria-label="Rename">${ic('edit')}</button><button class="icon" data-a="remove" aria-label="Remove">${ic('delete')}</button></div><div class="shape"><svg class="s" viewBox="-1 -1 2 2" aria-hidden="true"><path/></svg>${ic('smartphone','i')}</div><h2></h2><p></p><button class="btn" data-a="go"></button>`;
+      c.addEventListener('animationend',()=>c.classList.remove('in'));box.append(c);anim.set(c,{from:SH.circle,to:SH.circle,start:0,state:''})}
+    const a=anim.get(c);c.querySelector('h2').textContent=p.name;
+    if(a.state!==p.state){c.classList.remove('off','ready','opening','open');c.classList.add(p.state);c.querySelector('p').textContent=TXT[p.state];c.querySelector('[data-a=go]').innerHTML=ic(BTN[p.state][0])+`<span>${BTN[p.state][1]}</span>`;
+      if(p.state!=='opening'){a.from=a.state==='opening'?SH.sunny:(a.cur||a.to);a.to=SH[shapeOf[p.state]];a.start=performance.now()}a.state=p.state;kick()}}
+  for(const c of [...box.children])if(!seen.has(c.dataset.id)){anim.delete(c);c.remove()}
+  if(!s.phones.length){const e=document.createElement('div');e.className='empty';e.innerHTML=ic('phonelink_ring')+'<h2>No phones yet</h2><div>If you already paired a phone, keep its Wireless debugging on and it will show up here.<br>Otherwise, click Add a phone.</div>';e.firstChild.style.cssText='width:96px;height:96px;color:var(--primary)';box.append(e)}
+  if($('add').open){$('pairMsg').textContent=s.pair;if(s.pairAddress&&$('addr').value===($('addr').dataset.auto||'')&&document.activeElement!==$('addr'))$('addr').value=$('addr').dataset.auto=s.pairAddress;if(s.paired)$('add').close()}
+  if(s.note&&s.noteId!==render.note){render.note=s.noteId;if(s.note.length>90)ask('Something went wrong',s.note,null,'OK');else snack(s.note)}}
+function ask(title,text,value,ok,check,danger){const d=$('ask'),i=$('askI');if(d.open)d.close();$('askT').textContent=title;$('askP').textContent=text;$('askP').hidden=!text;i.hidden=value===null;i.value=value||'';$('askE').textContent='';$('askOk').textContent=ok;$('askOk').className='btn '+(danger?'danger':'main');$('askX').hidden=!check;
+  d.showModal();if(value!==null)i.select();return new Promise(res=>{const f=d.firstElementChild;f.onsubmit=e=>{e.preventDefault();const m=check?check(i.value.trim()):null;if(m){$('askE').textContent=m;return}res(i.value.trim());d.close()};d.onclose=()=>res(null);$('askX').onclick=()=>d.close()})}
+const goodAddr=a=>/^(\d{1,3}\.){3}\d{1,3}:\d{1,5}$/.test(a);
+$('cards').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.card').dataset.id,p=st.phones.find(x=>x.id===id);if(!p)return;
+  if(b.dataset.a==='rename'){const n=await ask('Rename phone','',p.name,'Save',v=>v?null:'Type a name first.');if(n)api('rename',{id,name:n})}
+  else if(b.dataset.a==='remove'){if(await ask(`Remove ${p.name}?`,'It leaves this list. You can add it again later.',null,'Remove',()=>null,true)!==null)api('remove',{id})}
+  else if(p.state==='ready')api('open',{id});else if(p.state!=='off')api('close',{id});
+  else{const a=await ask(`Connect ${p.name}`,'On the phone, open Settings › Developer options › Wireless debugging. Type the “IP address & Port” from that page, not the one in the pairing pop-up.','','Connect',v=>goodAddr(v)?null:'It should look like 192.168.1.5:41234');if(a)api('connect',{address:a})}};
+$('all').onclick=()=>api('openall');
+$('qual').onclick=e=>{const q=e.target.closest('button')?.dataset.q;if(q&&q!==st.quality)api('set',{key:'quality',on:q})};
+for(const k of['autoopen','dark'])$(k).onchange=e=>api('set',{key:k,on:e.target.checked?1:0});
+const tab=q=>{$('tQr').ariaSelected=q;$('tCode').ariaSelected=!q;$('pQr').hidden=!q;$('pCode').hidden=q;if(!q)$('code').focus()};
+$('tQr').onclick=()=>tab(true);$('tCode').onclick=()=>tab(false);
+$('addBtn').onclick=async()=>{const q=await api('pairstart');if(q==='error')return;const n=29;let d='';[...q].forEach((v,i)=>{if(v==='1')d+=`M${i%n+4} ${Math.floor(i/n)+4}h1v1h-1z`});$('qr').innerHTML=`<svg viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code for pairing"><path d="${d}"/></svg>`;$('code').value='';$('addr').value='';$('addr').dataset.auto='';$('pairMsg').textContent='Waiting for the phone…';tab(true);$('add').showModal();kick()};
+$('addX').onclick=()=>$('add').close();$('add').onclose=()=>api('pairstop');
+$('pairGo').onclick=()=>{const c=$('code').value.trim(),a=$('addr').value.trim();$('pairMsg').textContent=!/^\d{6}$/.test(c)?'The code should be 6 digits.':!goodAddr(a)?'Type the address from the pop-up, like 192.168.1.5:37123':(api('paircode',{code:c,address:a}),'Pairing…')};
+$('help').innerHTML=ic('help');$('all').innerHTML=ic('open_in_new')+'Open all screens';$('addBtn').innerHTML=ic('add')+'Add a phone';$('tQr').innerHTML=ic('qr_code_2')+'Scan a picture';$('tCode').innerHTML=ic('pin')+'Type a 6-digit code';
+$('help').onclick=()=>ask('Help',`Every day: keep Wi-Fi and Wireless debugging on, open this app, and click Open all screens.
+
+Phone isn’t found: Wireless debugging can switch itself off after a restart or when Wi-Fi goes off. Turn it on again. You don’t need to pair again. If Windows asks about adb, choose Allow. Guest and office Wi-Fi can also stop devices from seeing each other.
+
+Wireless debugging is greyed out: on a Samsung, check Settings › Security and privacy › Auto Blocker.
+
+Picture lags: choose Smoothest, and use 5 GHz Wi-Fi with the phones and computer near the router.
+
+Use this only on Wi-Fi you trust, and turn Wireless debugging off when you’re done for the day.`,null,'Got it');
+const es=new EventSource('events');es.onmessage=e=>render(JSON.parse(e.data));
+es.onerror=()=>{$('status').textContent='Phone Screens has stopped. Close this window and open it again.'};
+</script></body></html>
