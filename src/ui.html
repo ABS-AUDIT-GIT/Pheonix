@@ -11,10 +11,17 @@ body{font:400 16px/24px "Google Sans Flex","Segoe UI",sans-serif;font-variation-
 button{font:inherit;font-variation-settings:inherit;color:inherit;border:0;background:none;cursor:pointer}
 svg{display:block;fill:currentColor}
 :focus-visible{outline:3px solid var(--secondary);outline-offset:3px}
-#app{height:100%;display:flex;flex-direction:column;padding:28px 32px 24px;gap:20px;max-width:1100px;margin:auto}
-header{display:flex;align-items:center;gap:16px}
-h1{font-size:45px;line-height:52px;font-weight:650;letter-spacing:-.5px;flex:1}
-#status{color:var(--on-surface-variant);min-height:24px}
+#app{height:100%;display:grid;grid-template-columns:336px minmax(0,1fr);transition:grid-template-columns var(--default-spatial)}
+#side{min-width:0;overflow:hidden auto;scrollbar-width:thin;padding:24px 8px 20px 24px;display:flex;flex-direction:column;gap:14px;transition:opacity var(--default-effects),transform var(--default-spatial)}
+#side>*{flex:none;width:304px}
+.slim #app{grid-template-columns:0 minmax(0,1fr)}.slim #side{opacity:0;transform:translateX(-80px);visibility:hidden;padding-inline:0}
+#stage{position:relative;min-width:0;min-height:0;padding:16px;display:flex;flex-direction:column;gap:12px}
+.slim #stage{padding-left:76px}
+#panel{background:var(--surface-container-high);color:var(--on-surface-variant)}#panel{position:absolute;left:0;top:22px;z-index:3;margin-left:-112px}.slim #panel{margin-left:14px}#panel{transition:margin-left var(--default-spatial),border-radius var(--fast-spatial)}
+.push{flex:1!important}
+header{display:flex;align-items:center;gap:8px}
+h1{font-size:36px;line-height:44px;font-weight:650;letter-spacing:-.5px;flex:1}
+#status{color:var(--on-surface-variant);min-height:48px;padding:12px 18px;border-radius:20px;background:var(--surface-container)}
 /* buttons: full corners at rest, squarer while pressed (M3 Expressive shape morph) */
 .btn{position:relative;overflow:hidden;height:56px;padding:0 24px;border-radius:28px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--secondary-container);color:var(--on-secondary-container);transition:border-radius var(--fast-spatial),transform var(--fast-spatial),background-color var(--default-effects),color var(--default-effects),opacity var(--default-effects)}
 .btn svg{width:24px;height:24px;flex:none}
@@ -25,20 +32,23 @@ h1{font-size:45px;line-height:52px;font-weight:650;letter-spacing:-.5px;flex:1}
 .btn.text{background:none;color:var(--primary)}
 .btn.danger{background:var(--error);color:var(--on-error)}
 .btn[disabled]{background:color-mix(in srgb,var(--on-surface) 10%,transparent);color:color-mix(in srgb,var(--on-surface) 55%,transparent);pointer-events:none}
-.big{height:80px;font-size:22px;padding:0 36px;border-radius:40px}.big:active{border-radius:22px}.big svg{width:30px;height:30px}
+.big{height:64px;font-size:18px;padding:0 20px;border-radius:32px}.big:active{border-radius:18px}
 .icon{position:relative;overflow:hidden;width:48px;height:48px;border-radius:24px;display:grid;place-items:center;color:inherit;transition:border-radius var(--fast-spatial),background-color var(--default-effects)}
 .icon:active{border-radius:12px}.icon svg{width:24px;height:24px}
 #help{background:var(--surface-container-high);color:var(--on-surface-variant)}
-.top{display:flex;align-items:center;gap:12px}#status{flex:1}#pause[hidden]{display:none}#pause{flex:none;animation:slide var(--default-spatial) both}
-.tog{display:flex;align-items:center;gap:14px;flex:none;height:56px;padding:0 14px 0 22px;border-radius:28px;background:var(--surface-container-high);font-weight:600;cursor:pointer;transition:border-radius var(--default-spatial),background-color var(--default-effects),color var(--default-effects),transform var(--fast-spatial)}
+#pause{height:72px;border-radius:24px;font-size:20px;background:var(--primary);color:var(--on-primary);animation:pop var(--default-spatial) both}
+#pause[hidden]{display:none}#pause svg{width:28px;height:28px}#pause:active{border-radius:16px}
+#pause.held{background:var(--tertiary-container);color:var(--on-tertiary-container);border-radius:36px}#pause.bad{background:var(--error);color:var(--on-error);border-radius:36px}
+.slim #pause{position:fixed;z-index:4;left:10px;top:84px;width:56px;height:56px;padding:0;border-radius:18px;box-shadow:0 4px 8px 3px #00000026,0 1px 3px #0000004d}.slim #pause.held{border-radius:28px}.slim #pause span{display:none}
+.tog{display:flex;align-items:center;gap:10px;flex:none;height:64px;padding:0 14px 0 20px;border-radius:32px;line-height:20px;background:var(--surface-container-high);font-weight:600;cursor:pointer;transition:border-radius var(--default-spatial),background-color var(--default-effects),color var(--default-effects),transform var(--fast-spatial)}
 .tog:active{transform:scale(.97)}
 .together .tog{background:var(--primary);color:var(--on-primary);border-radius:16px}
 .together .sw#together{background:var(--on-primary);border-color:var(--on-primary)}.together .sw#together::before{background:var(--primary)}
 .together #status{color:var(--on-surface);font-weight:600}
 .card{outline:0 solid var(--primary);outline-offset:-6px}
-.together .card.open{outline-width:6px;animation:beat 1.8s ease-in-out infinite}
-.check #status{background:var(--error-container);color:var(--on-error-container);font-weight:600;padding:10px 18px;border-radius:18px;animation:pop var(--default-spatial)}
-.card.look{outline:6px solid var(--error);animation:nudge .5s var(--fast-effects) 2}
+.together .card.open:not(.live){outline-width:6px;animation:beat 1.8s ease-in-out infinite}
+.check #status{background:var(--error-container);color:var(--on-error-container);font-weight:600;animation:pop var(--default-spatial)}
+.card.look,.together .card.look{outline:6px solid var(--error)!important;animation:nudge .5s var(--fast-effects) 2}
 @keyframes nudge{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @keyframes beat{50%{outline-color:var(--tertiary)}}
 /* cards */
@@ -66,12 +76,22 @@ h1{font-size:45px;line-height:52px;font-weight:650;letter-spacing:-.5px;flex:1}
 .open .i{transform:scale(1.15)}
 .empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--on-surface-variant)}
 .empty h2{font-size:28px;line-height:36px;color:var(--on-surface);font-weight:600}
-/* footer */
-.row{display:flex;gap:12px}.row .main{flex:1}
-.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.opt{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface-container);cursor:pointer;min-height:64px;line-height:20px}
-.opt:first-child{border-radius:24px 6px 6px 24px}.opt:last-child{border-radius:6px 24px 24px 6px}
-.opt:nth-child(2){border-radius:6px}.opt span{flex:1}
+/* a phone shown inside the window */
+.card.live{padding:0;gap:0;min-height:0;min-width:0;border-radius:32px;justify-content:flex-start;background:var(--surface-container-high);color:var(--on-surface);overflow:hidden}
+.live .shape,.live>p,.live>.btn{display:none}
+.live .bar{display:flex}.live .tools{display:none}
+.bar{display:none;width:100%;align-items:center;gap:2px;padding:4px 6px 4px 20px}.bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.live>h2{display:none}
+.view{display:none;position:relative;flex:1 1 0!important;min-height:0;width:100%}.live .view{display:block}
+canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:18px;background:#000;cursor:default;outline-offset:-1px;touch-action:none}
+canvas:focus-visible{outline:3px solid var(--primary)}
+.together canvas{outline:4px solid var(--primary);outline-offset:0}
+.nav{display:none;width:100%;justify-content:center;gap:10px;padding:4px}.live .nav{display:flex}.nav .icon{width:72px;border-radius:24px}
+/* options */
+.row{display:flex;gap:8px}.row .main{flex:1}
+.opts{display:grid;gap:4px}
+.opt{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 18px;background:var(--surface-container);cursor:pointer;min-height:56px;line-height:20px}
+.opt{border-radius:6px}.opt:first-child{border-radius:24px 24px 6px 6px}.opt:last-child{border-radius:6px 6px 24px 24px}.opt span{flex:1}
 .sw{appearance:none;flex:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--outline);background:var(--surface-container-highest);position:relative;cursor:pointer;transition:background-color var(--default-effects),border-color var(--default-effects)}
 .sw::before{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:12px;background:var(--outline);transition:all var(--fast-spatial)}
 .sw:checked{background:var(--primary);border-color:var(--primary)}.sw:checked::before{left:22px;top:2px;width:24px;height:24px;background:var(--on-primary)}
@@ -91,7 +111,7 @@ dialog[open]::backdrop{background:#0006}
 .steps li{counter-increment:n;background:var(--surface-container-lowest);padding:10px 16px 10px 12px;display:flex;gap:12px;align-items:center;border-radius:6px;line-height:22px}
 .steps li:first-child{border-radius:20px 20px 6px 6px}.steps li:last-child{border-radius:6px 6px 20px 20px}
 .steps li::before{content:counter(n);flex:none;width:32px;height:32px;border-radius:12px;display:grid;place-items:center;background:var(--primary-container);color:var(--on-primary-container);font-weight:700}
-.seg{display:flex;gap:4px}.qual{display:flex;align-items:center;gap:20px;font-weight:600}.qual .seg{flex:1}
+.seg{display:flex;gap:4px}.qual{display:grid;gap:6px;font-weight:600}.qual .seg button{font-size:14px}
 .seg button{position:relative;overflow:hidden;flex:1;height:48px;border-radius:10px;background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center;transition:border-radius var(--fast-spatial),flex-grow var(--fast-spatial),background-color var(--default-effects),color var(--default-effects)}
 .seg button:first-child{border-radius:24px 10px 10px 24px}.seg button:last-child{border-radius:10px 24px 24px 10px}
 .seg button[aria-selected=true],.seg button[aria-checked=true]{background:var(--secondary);color:var(--on-secondary);border-radius:24px;flex-grow:1.15}
@@ -110,20 +130,27 @@ input.t:focus{outline:0;border-color:var(--primary)}
 .err{color:var(--error);min-height:20px;font-size:14px}
 #snack{position:fixed;left:50%;bottom:28px;transform:translate(-50%,140px) scale(.9);background:var(--inverse-surface);color:var(--inverse-on-surface);padding:14px 24px;border-radius:24px;max-width:80vw;transition:transform var(--default-spatial);pointer-events:none;z-index:9}
 #snack.on{transform:translate(-50%,0)}
-@media(max-width:720px){.top{flex-direction:column;align-items:stretch}.tog{justify-content:space-between}#app{padding:20px 16px}.opts,.pane{grid-template-columns:1fr}.opt:first-child{border-radius:24px 24px 6px 6px}.opt:last-child{border-radius:6px 6px 24px 24px}h1{font-size:36px}.big{font-size:18px;padding:0 22px}#qr{margin:auto}}
-@media(max-height:640px){.card{min-height:230px}.shape{width:84px;height:84px}.shape>svg.i{width:34px;height:34px}.big{height:60px}#app{gap:12px;padding-block:16px}}
+.narrow{display:none}
+@media(max-width:820px){.pane{grid-template-columns:1fr}#qr{margin:auto}}
+@media(max-height:640px){.card:not(.live){min-height:230px}.shape{width:84px;height:84px}.shape>svg.i{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style></head><body>
 <div id="app">
+<aside id="side">
 <header><h1>Phoenix</h1><button class="icon" id="help" aria-label="Help"></button></header>
-<div class="top"><div id="status" role="status">Starting…</div><button class="btn" id="pause" hidden></button><label class="tog"><span>Control all phones together</span><input type="checkbox" class="sw" id="together" role="switch"></label></div>
-<main id="cards"></main>
-<div class="row"><button class="btn big main" id="all" disabled></button><button class="btn big" id="addBtn"></button></div>
+<div id="status" role="status">Starting…</div>
+<label class="tog"><span>Control all phones together</span><input type="checkbox" class="sw" id="together" role="switch"></label>
+<button class="btn" id="pause" hidden></button>
+<button class="btn big main" id="all" disabled></button><button class="btn big" id="addBtn"></button>
+<div class="push"></div>
 <div class="qual"><span id="qT">Picture</span><div class="seg" role="radiogroup" aria-labelledby="qT" id="qual"><button role="radio" data-q="smooth">Smoothest</button><button role="radio" data-q="balanced">Balanced</button><button role="radio" data-q="sharp">Sharpest</button></div></div>
 <div class="opts">
+<label class="opt"><span>Show phone screens in this window</span><input type="checkbox" class="sw" id="inside" role="switch"></label>
 <label class="opt"><span>Open screens when phones connect</span><input type="checkbox" class="sw" id="autoopen" role="switch"></label>
 <label class="opt"><span>Keep the phones’ own screens dark</span><input type="checkbox" class="sw" id="dark" role="switch"></label>
 <label class="opt"><span>Warn me if phones stop matching</span><input type="checkbox" class="sw" id="compare" role="switch"></label></div>
+</aside>
+<div id="stage"><button class="icon" id="panel"></button><main id="cards"></main></div>
 </div>
 <dialog id="add" aria-labelledby="addT"><div class="dlg"><h2 id="addT">Add a phone</h2>
 <ol class="steps"><li><span>On the phone, open <b>Settings › About phone › Software information</b> and tap <b>Build number</b> 7 times. Skip this if you’ve done it before.</span></li>
@@ -137,7 +164,7 @@ input.t:focus{outline:0;border-color:var(--primary)}
 <dialog id="ask" aria-labelledby="askT"><form class="dlg" method="dialog"><h2 id="askT"></h2><p id="askP"></p><input class="t" id="askI" autocomplete="off"><div class="err" id="askE"></div><div class="end"><button type="button" class="btn text" id="askX">Cancel</button><button class="btn main" id="askOk">OK</button></div></form></dialog>
 <div id="snack" role="alert"></div>
 <script>
-const IC={"add":"M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z","arrow_back":"m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z","check_circle":"m424-408-86-86q-11-11-28-11t-28 11q-11 11-11 28t11 28l114 114q12 12 28 12t28-12l226-226q11-11 11-28t-11-28q-11-11-28-11t-28 11L424-408Zm56 328q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z","close":"M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z","delete":"M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm120-160q17 0 28.5-11.5T440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280Zm160 0q17 0 28.5-11.5T600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280Z","edit":"M160-120q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm544-528 56-56-56-56-56 56 56 56Z","help":"M478-240q21 0 35.5-14.5T528-290q0-21-14.5-35.5T478-340q-21 0-35.5 14.5T428-290q0 21 14.5 35.5T478-240Zm2 160q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm4-572q25 0 43.5 16t18.5 40q0 22-13.5 39T502-525q-23 20-40.5 44T444-427q0 14 10.5 23.5T479-394q15 0 25.5-10t13.5-25q4-21 18-37.5t30-31.5q23-22 39.5-48t16.5-58q0-51-41.5-83.5T484-720q-38 0-72.5 16T359-655q-7 12-4.5 25.5T368-609q14 8 29 5t25-17q11-15 27.5-23t34.5-8Z","link":"M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h120q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h240q17 0 28.5 11.5T640-480q0 17-11.5 28.5T600-440H360Zm200 160q-17 0-28.5-11.5T520-320q0-17 11.5-28.5T560-360h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H560Z","more_vert":"M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z","open_in_new":"M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h560v-240q0-17 11.5-28.5T800-480q17 0 28.5 11.5T840-440v240q0 33-23.5 56.5T760-120H200Zm560-584L416-360q-11 11-28 11t-28-11q-11-11-11-28t11-28l344-344H600q-17 0-28.5-11.5T560-800q0-17 11.5-28.5T600-840h200q17 0 28.5 11.5T840-800v200q0 17-11.5 28.5T800-560q-17 0-28.5-11.5T760-600v-104Z","pause":"M640-200q-33 0-56.5-23.5T560-280v-400q0-33 23.5-56.5T640-760q33 0 56.5 23.5T720-680v400q0 33-23.5 56.5T640-200Zm-320 0q-33 0-56.5-23.5T240-280v-400q0-33 23.5-56.5T320-760q33 0 56.5 23.5T400-680v400q0 33-23.5 56.5T320-200Z","phonelink_ring":"M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v120q0 17-11.5 28.5T720-680q-17 0-28.5-11.5T680-720H280v480h400q0-17 11.5-28.5T720-280q17 0 28.5 11.5T760-240v120q0 33-23.5 56.5T680-40H280Zm641-440q0 50-16 96.5T859-298q-10 13-26.5 13.5T804-296q-11-11-11.5-28t9.5-31q19-27 29-59t10-66q0-34-10-66t-29-59q-10-14-9.5-31t11.5-28q12-12 28.5-11.5T859-662q30 39 46 85.5t16 96.5Zm-140 0q0 32-12.5 61.5T734-366q-5 5-13 8.5t-16 3.5q-17 0-29-12t-12-29q0-8 3.5-16t8.5-13q12-12 18.5-25.5T701-480q0-15-7-30t-18-26q-5-5-8.5-13t-3.5-16q0-17 12-29t29-12q8 0 16 3.5t13 8.5q22 23 34.5 52.5T781-480Z","pin":"M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm123-200q10 0 16.5-6.5T306-383v-191q0-11-7.5-18.5T280-600q-5 0-9.5 1.5T262-594l-45 32q-7 5-8.5 13t3.5 16q5 8 13.5 9.5T242-527l18-13v157q0 10 6.5 16.5T283-360Zm121 0h116q8 0 14-6t6-14q0-8-6-14t-14-6h-74l-2-2q21-20 34.5-34t21.5-22q18-18 27-36t9-38q0-29-22-48.5T458-600q-20 0-38 9.5T391-564q-5 7-1 15t12 11q8 3 16 0t14-9q5-5 11.5-8t14.5-3q15 0 24.5 8t9.5 20q0 11-4 20.5T470-486l-13 13-19 19-48 48q-2 2-6 14v12q0 8 6 14t14 6Zm276 0q36 0 58-20t22-52q0-18-10-32t-28-22v-2q14-8 22-20.5t8-29.5q0-27-21-44.5T678-600q-20 0-37 9.5T613-567q-5 7-1 14t12 11q8 3 16 .5t14-8.5q5-5 11-7.5t13-2.5q13 0 21.5 7.5T708-534q0 14-10 22t-26 8q-8 0-14 6t-6 14q0 8 6 14t14 6q20 0 32 8t12 22q0 13-11 22.5t-25 9.5q-12 0-20-4t-14-13q-5-7-12.5-9.5t-15.5.5q-9 4-13 11.5t0 15.5q11 20 30 30.5t45 10.5Z","play_arrow":"M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z","qr_code_2":"M520-120v-80h80v80h-80Zm-80-80v-200h80v200h-80Zm320-120v-160h80v160h-80Zm-80-160v-80h80v80h-80Zm-480 80v-80h80v80h-80Zm-80-80v-80h80v80h-80Zm360-280v-80h80v80h-80ZM180-660h120v-120H180v120Zm-60 20v-160q0-17 11.5-28.5T160-840h160q17 0 28.5 11.5T360-800v160q0 17-11.5 28.5T320-600H160q-17 0-28.5-11.5T120-640Zm60 460h120v-120H180v120Zm-60 20v-160q0-17 11.5-28.5T160-360h160q17 0 28.5 11.5T360-320v160q0 17-11.5 28.5T320-120H160q-17 0-28.5-11.5T120-160Zm540-500h120v-120H660v120Zm-60 20v-160q0-17 11.5-28.5T640-840h160q17 0 28.5 11.5T840-800v160q0 17-11.5 28.5T800-600H640q-17 0-28.5-11.5T600-640Zm80 520v-120h-80v-80h160v120h80v80H680ZM520-400v-80h160v80H520Zm-160 0v-80h-80v-80h240v80h-80v80h-80Zm40-200v-160h80v80h80v80H400Zm-190-90v-60h60v60h-60Zm0 480v-60h60v60h-60Zm480-480v-60h60v60h-60Z","smartphone":"M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v720q0 33-23.5 56.5T680-40H280Zm0-200h400v-480H280v480Z","wifi_off":"M762-84 414-434q-31 7-59.5 19T301-386q-21 14-46.5 14.5T212-389q-18-18-16.5-43.5T217-473q23-17 48.5-31t52.5-26l-90-90q-26 14-50.5 29.5T130-557q-20 16-45.5 16T42-559q-18-18-17-43t21-41q22-18 45-34.5t49-30.5l-56-56q-11-11-11-28t11-28q11-11 28-11t28 11l679 679q12 12 12 28.5T819-84q-12 11-28.5 11.5T762-84Zm-282-36q-42 0-71-29.5T380-220q0-42 29-71t71-29q42 0 71 29t29 71q0 41-29 70.5T480-120Zm273-275q-16 16-37.5 15.5T678-396l-10-10-10-10-96-96q-13-13-5-27t28-9q45 11 85.5 31t75.5 47q18 14 20.5 36.5T753-395Zm165-164q-17 18-42 18.5T831-556q-72-59-161.5-91.5T480-680q-21 0-40.5 1.5T400-674q-25 4-45-10.5T331-724q-4-25 11-45t40-24q24-4 48.5-5.5T480-800q125 0 235.5 41.5T914-644q20 17 21 42t-17 43Z"};
+const IC={"add":"M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z","arrow_back":"m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z","check_circle":"m424-408-86-86q-11-11-28-11t-28 11q-11 11-11 28t11 28l114 114q12 12 28 12t28-12l226-226q11-11 11-28t-11-28q-11-11-28-11t-28 11L424-408Zm56 328q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z","close":"M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z","delete":"M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm120-160q17 0 28.5-11.5T440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280Zm160 0q17 0 28.5-11.5T600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280Z","edit":"M160-120q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm544-528 56-56-56-56-56 56 56 56Z","help":"M478-240q21 0 35.5-14.5T528-290q0-21-14.5-35.5T478-340q-21 0-35.5 14.5T428-290q0 21 14.5 35.5T478-240Zm2 160q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm4-572q25 0 43.5 16t18.5 40q0 22-13.5 39T502-525q-23 20-40.5 44T444-427q0 14 10.5 23.5T479-394q15 0 25.5-10t13.5-25q4-21 18-37.5t30-31.5q23-22 39.5-48t16.5-58q0-51-41.5-83.5T484-720q-38 0-72.5 16T359-655q-7 12-4.5 25.5T368-609q14 8 29 5t25-17q11-15 27.5-23t34.5-8Z","link":"M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h120q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H280q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h240q17 0 28.5 11.5T640-480q0 17-11.5 28.5T600-440H360Zm200 160q-17 0-28.5-11.5T520-320q0-17 11.5-28.5T560-360h120q50 0 85-35t35-85q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H560Z","more_vert":"M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z","open_in_new":"M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h560v-240q0-17 11.5-28.5T800-480q17 0 28.5 11.5T840-440v240q0 33-23.5 56.5T760-120H200Zm560-584L416-360q-11 11-28 11t-28-11q-11-11-11-28t11-28l344-344H600q-17 0-28.5-11.5T560-800q0-17 11.5-28.5T600-840h200q17 0 28.5 11.5T840-800v200q0 17-11.5 28.5T800-560q-17 0-28.5-11.5T760-600v-104Z","pause":"M640-200q-33 0-56.5-23.5T560-280v-400q0-33 23.5-56.5T640-760q33 0 56.5 23.5T720-680v400q0 33-23.5 56.5T640-200Zm-320 0q-33 0-56.5-23.5T240-280v-400q0-33 23.5-56.5T320-760q33 0 56.5 23.5T400-680v400q0 33-23.5 56.5T320-200Z","phonelink_ring":"M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v120q0 17-11.5 28.5T720-680q-17 0-28.5-11.5T680-720H280v480h400q0-17 11.5-28.5T720-280q17 0 28.5 11.5T760-240v120q0 33-23.5 56.5T680-40H280Zm641-440q0 50-16 96.5T859-298q-10 13-26.5 13.5T804-296q-11-11-11.5-28t9.5-31q19-27 29-59t10-66q0-34-10-66t-29-59q-10-14-9.5-31t11.5-28q12-12 28.5-11.5T859-662q30 39 46 85.5t16 96.5Zm-140 0q0 32-12.5 61.5T734-366q-5 5-13 8.5t-16 3.5q-17 0-29-12t-12-29q0-8 3.5-16t8.5-13q12-12 18.5-25.5T701-480q0-15-7-30t-18-26q-5-5-8.5-13t-3.5-16q0-17 12-29t29-12q8 0 16 3.5t13 8.5q22 23 34.5 52.5T781-480Z","pin":"M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm123-200q10 0 16.5-6.5T306-383v-191q0-11-7.5-18.5T280-600q-5 0-9.5 1.5T262-594l-45 32q-7 5-8.5 13t3.5 16q5 8 13.5 9.5T242-527l18-13v157q0 10 6.5 16.5T283-360Zm121 0h116q8 0 14-6t6-14q0-8-6-14t-14-6h-74l-2-2q21-20 34.5-34t21.5-22q18-18 27-36t9-38q0-29-22-48.5T458-600q-20 0-38 9.5T391-564q-5 7-1 15t12 11q8 3 16 0t14-9q5-5 11.5-8t14.5-3q15 0 24.5 8t9.5 20q0 11-4 20.5T470-486l-13 13-19 19-48 48q-2 2-6 14v12q0 8 6 14t14 6Zm276 0q36 0 58-20t22-52q0-18-10-32t-28-22v-2q14-8 22-20.5t8-29.5q0-27-21-44.5T678-600q-20 0-37 9.5T613-567q-5 7-1 14t12 11q8 3 16 .5t14-8.5q5-5 11-7.5t13-2.5q13 0 21.5 7.5T708-534q0 14-10 22t-26 8q-8 0-14 6t-6 14q0 8 6 14t14 6q20 0 32 8t12 22q0 13-11 22.5t-25 9.5q-12 0-20-4t-14-13q-5-7-12.5-9.5t-15.5.5q-9 4-13 11.5t0 15.5q11 20 30 30.5t45 10.5Z","play_arrow":"M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z","qr_code_2":"M520-120v-80h80v80h-80Zm-80-80v-200h80v200h-80Zm320-120v-160h80v160h-80Zm-80-160v-80h80v80h-80Zm-480 80v-80h80v80h-80Zm-80-80v-80h80v80h-80Zm360-280v-80h80v80h-80ZM180-660h120v-120H180v120Zm-60 20v-160q0-17 11.5-28.5T160-840h160q17 0 28.5 11.5T360-800v160q0 17-11.5 28.5T320-600H160q-17 0-28.5-11.5T120-640Zm60 460h120v-120H180v120Zm-60 20v-160q0-17 11.5-28.5T160-360h160q17 0 28.5 11.5T360-320v160q0 17-11.5 28.5T320-120H160q-17 0-28.5-11.5T120-160Zm540-500h120v-120H660v120Zm-60 20v-160q0-17 11.5-28.5T640-840h160q17 0 28.5 11.5T840-800v160q0 17-11.5 28.5T800-600H640q-17 0-28.5-11.5T600-640Zm80 520v-120h-80v-80h160v120h80v80H680ZM520-400v-80h160v80H520Zm-160 0v-80h-80v-80h240v80h-80v80h-80Zm40-200v-160h80v80h80v80H400Zm-190-90v-60h60v60h-60Zm0 480v-60h60v60h-60Zm480-480v-60h60v60h-60Z","smartphone":"M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v720q0 33-23.5 56.5T680-40H280Zm0-200h400v-480H280v480Z","wifi_off":"M762-84 414-434q-31 7-59.5 19T301-386q-21 14-46.5 14.5T212-389q-18-18-16.5-43.5T217-473q23-17 48.5-31t52.5-26l-90-90q-26 14-50.5 29.5T130-557q-20 16-45.5 16T42-559q-18-18-17-43t21-41q22-18 45-34.5t49-30.5l-56-56q-11-11-11-28t11-28q11-11 28-11t28 11l679 679q12 12 12 28.5T819-84q-12 11-28.5 11.5T762-84Zm-282-36q-42 0-71-29.5T380-220q0-42 29-71t71-29q42 0 71 29t29 71q0 41-29 70.5T480-120Zm273-275q-16 16-37.5 15.5T678-396l-10-10-10-10-96-96q-13-13-5-27t28-9q45 11 85.5 31t75.5 47q18 14 20.5 36.5T753-395Zm165-164q-17 18-42 18.5T831-556q-72-59-161.5-91.5T480-680q-21 0-40.5 1.5T400-674q-25 4-45-10.5T331-724q-4-25 11-45t40-24q24-4 48.5-5.5T480-800q125 0 235.5 41.5T914-644q20 17 21 42t-17 43Z","home":"M240-200h120v-200q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400v200h120v-360L480-740 240-560v360Zm-80 0v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H560q-17 0-28.5-11.5T520-160v-200h-80v200q0 17-11.5 28.5T400-120H240q-33 0-56.5-23.5T160-200Zm320-270Z","check_box_outline_blank":"M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Z","left_panel_close":"M660-368v-224q0-14-12-19t-22 5l-98 98q-12 12-12 28t12 28l98 98q10 10 22 5t12-19ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm200-80h360v-560H400v560Z","left_panel_open":"M500-592v224q0 14 12 19t22-5l98-98q12-12 12-28t-12-28l-98-98q-10-10-22-5t-12 19ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm200-80h360v-560H400v560Z"};
 const $=i=>document.getElementById(i),ic=(n,c='')=>`<svg class="${c}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 /* Material shapes, from MaterialShapes.java in material-components-android: rounded polygons sampled as radius per angle */
@@ -180,33 +207,34 @@ const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 async function api(a,p={}){try{const r=await fetch('api/'+a,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(p)});return await r.text()}catch{snack('Phoenix has stopped. Close this window and open it again.');return 'error'}}
 let st={phones:[]},snT;
 function snack(m){$('snack').textContent=m;$('snack').classList.add('on');clearTimeout(snT);snT=setTimeout(()=>$('snack').classList.remove('on'),m.length<40?2500:6000)}
-const TXT={off:'Looking for it. Turn on Wireless debugging.',ready:'Ready',opening:'Opening…',open:'Screen is open'};
+const TXT={closing:'Closing…',off:'Looking for it. Turn on Wireless debugging.',ready:'Ready',opening:'Opening…',open:'Screen is open'};
 const BTN={off:['link','Type address'],ready:['open_in_new','Open screen'],opening:['close','Cancel'],open:['close','Close screen']};
-function render(s){st=s;$('together').checked=s.together;$('app').classList.toggle('together',s.together&&!s.paused);$('pause').hidden=!s.together;if($('pause').dataset.p!==String(s.paused)){$('pause').dataset.p=s.paused;$('pause').innerHTML=ic(s.paused?'play_arrow':'pause')+(s.paused?'Resume':'Pause')}$('status').textContent=!s.together?s.status:s.check?(s.again?'The phones match again. Click Resume to carry on.':s.why+' Sharing is paused.'):s.paused?'Paused. Fix one phone on its own, then resume.':s.turned?'Turn the phones the same way up, so clicks land in the same place.':s.linked<2?'Open at least two phone screens to control them together.':'On: what you click, swipe or type on one phone happens on all '+s.linked+' open phones.';$('autoopen').checked=s.autoopen;$('dark').checked=s.dark;$('compare').checked=s.compare;$('app').classList.toggle('check',!!s.check&&!s.again);for(const b of $('qual').children)b.ariaChecked=b.dataset.q===s.quality;$('all').disabled=!s.phones.some(p=>p.state==='ready');
+function render(s){st=s;$('together').checked=s.together;$('app').classList.toggle('together',s.together&&!s.paused);$('pause').hidden=!s.together;if($('pause').dataset.p!==String(s.paused)){$('pause').dataset.p=s.paused;$('pause').innerHTML=ic(s.paused?'play_arrow':'pause')+`<span>${s.paused?'Resume sharing':'Pause sharing'}</span>`;$('pause').ariaLabel=$('pause').title=s.paused?'Resume sharing':'Pause sharing'}if(s.check&&s.check!==render.check&&document.body.classList.contains('slim'))slim(false);render.check=s.check;$('pause').classList.toggle('held',s.paused);$('pause').classList.toggle('bad',!!s.check&&!s.again);$('inside').checked=s.inside&&!s.cantshow;$('status').textContent=!s.together?s.status:s.check?(s.again?'The phones match again. Click Resume to carry on.':s.why+' Sharing is paused.'):s.paused?'Paused. Fix one phone on its own, then resume.':s.turned?'Turn the phones the same way up, so clicks land in the same place.':s.linked<2?'Open at least two phone screens to control them together.':'On: what you click, swipe or type on one phone happens on all '+s.linked+' open phones.';$('autoopen').checked=s.autoopen;$('dark').checked=s.dark;$('compare').checked=s.compare;$('app').classList.toggle('check',!!s.check&&!s.again);for(const b of $('qual').children)b.ariaChecked=b.dataset.q===s.quality;$('all').disabled=!s.phones.some(p=>p.state==='ready');
   const box=$('cards'),seen=new Set();box.querySelector('.empty')?.remove();
   for(const p of s.phones){seen.add(p.id);let c=[...box.children].find(x=>x.dataset.id===p.id);
     if(!c){c=document.createElement('section');c.dataset.id=p.id;c.className='card in';
-      c.innerHTML=`<div class="tools"><button class="icon" data-a="rename" aria-label="Rename">${ic('edit')}</button><button class="icon" data-a="remove" aria-label="Remove">${ic('delete')}</button></div><div class="shape"><svg class="s" viewBox="-1 -1 2 2" aria-hidden="true"><path/></svg>${ic('smartphone','i')}</div><h2></h2><p></p><button class="btn" data-a="go"></button>`;
+      c.innerHTML=`<div class="tools"><button class="icon" data-a="rename" aria-label="Rename">${ic('edit')}</button><button class="icon" data-a="remove" aria-label="Remove">${ic('delete')}</button></div><div class="shape"><svg class="s" viewBox="-1 -1 2 2" aria-hidden="true"><path/></svg>${ic('smartphone','i')}</div><h2></h2><p></p><button class="btn" data-a="go"></button><div class="bar"><b></b><button class="icon" data-a="rename" aria-label="Rename">${ic('edit')}</button><button class="icon" data-a="go" aria-label="Close screen">${ic('close')}</button></div><div class="view"></div><div class="nav"><button class="icon" data-k="4" aria-label="Back">${ic('arrow_back')}</button><button class="icon" data-k="3" aria-label="Home">${ic('home')}</button><button class="icon" data-k="187" aria-label="Recent apps">${ic('check_box_outline_blank')}</button></div>`;
       c.addEventListener('animationend',()=>c.classList.remove('in'));box.append(c);anim.set(c,{from:SH.circle,to:SH.circle,start:0,state:''})}
-    const a=anim.get(c);c.querySelector('h2').textContent=p.name;c.classList.toggle('look',!!s.check&&!s.again&&s.check===p.name);
-    if(a.state!==p.state){c.classList.remove('off','ready','opening','open');c.classList.add(p.state);c.querySelector('p').textContent=TXT[p.state];c.querySelector('[data-a=go]').innerHTML=ic(BTN[p.state][0])+`<span>${BTN[p.state][1]}</span>`;
+    const a=anim.get(c);c.querySelector('h2').textContent=c.querySelector('.bar b').textContent=p.name;show(c,p);c.classList.toggle('look',!!s.check&&!s.again&&s.check===p.name);
+    if(a.state!==p.state){c.classList.remove('off','ready','opening','open');c.classList.add(p.state);c.querySelector('p').textContent=TXT[p.state];c.querySelector('.btn[data-a=go]').innerHTML=ic(BTN[p.state][0])+`<span>${BTN[p.state][1]}</span>`;
       if(p.state!=='opening'){a.from=a.state==='opening'?SH.sunny:(a.cur||a.to);a.to=SH[shapeOf[p.state]];a.start=performance.now()}a.state=p.state;kick()}}
-  for(const c of [...box.children])if(!seen.has(c.dataset.id)){anim.delete(c);c.remove()}
+  for(const c of [...box.children])if(!seen.has(c.dataset.id)){hide(c.dataset.id);anim.delete(c);c.remove()}
   if(!s.phones.length){const e=document.createElement('div');e.className='empty';e.innerHTML=ic('phonelink_ring')+'<h2>No phones yet</h2><div>If you already paired a phone, keep its Wireless debugging on and it will show up here.<br>Otherwise, click Add a phone.</div>';e.firstChild.style.cssText='width:96px;height:96px;color:var(--primary)';box.append(e)}
   if($('add').open){$('pairMsg').textContent=s.pair;if(s.pairAddress&&$('addr').value===($('addr').dataset.auto||'')&&document.activeElement!==$('addr'))$('addr').value=$('addr').dataset.auto=s.pairAddress;if(s.paired)$('add').close()}
   if(s.note&&s.noteId!==render.note){render.note=s.noteId;if(s.note.length>90)ask('Something went wrong',s.note,null,'OK');else snack(s.note)}}
 function ask(title,text,value,ok,check,danger){const d=$('ask'),i=$('askI');if(d.open)d.close();$('askT').textContent=title;$('askP').textContent=text;$('askP').hidden=!text;i.hidden=value===null;i.value=value||'';$('askE').textContent='';$('askOk').textContent=ok;$('askOk').className='btn '+(danger?'danger':'main');$('askX').hidden=!check;
   d.showModal();if(value!==null)i.select();return new Promise(res=>{const f=d.firstElementChild;f.onsubmit=e=>{e.preventDefault();const m=check?check(i.value.trim()):null;if(m){$('askE').textContent=m;return}res(i.value.trim());d.close()};d.onclose=()=>res(null);$('askX').onclick=()=>d.close()})}
 const goodAddr=a=>/^(\d{1,3}\.){3}\d{1,3}:\d{1,5}$/.test(a);
-$('cards').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.card').dataset.id,p=st.phones.find(x=>x.id===id);if(!p)return;
+$('cards').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k){const v=views.get(b.closest('.card').dataset.id);if(v){tap(v,+b.dataset.k);v.canvas.focus()}return}const id=b.closest('.card').dataset.id,p=st.phones.find(x=>x.id===id);if(!p)return;
   if(b.dataset.a==='rename'){const n=await ask('Rename phone','',p.name,'Save',v=>v?null:'Type a name first.');if(n)api('rename',{id,name:n})}
   else if(b.dataset.a==='remove'){if(await ask(`Remove ${p.name}?`,'It leaves this list. You can add it again later.',null,'Remove',()=>null,true)!==null)api('remove',{id})}
   else if(p.state==='ready')api('open',{id});else if(p.state!=='off')api('close',{id});
   else{const a=await ask(`Connect ${p.name}`,'On the phone, open Settings › Developer options › Wireless debugging. Type the “IP address & Port” from that page, not the one in the pairing pop-up.','','Connect',v=>goodAddr(v)?null:'It should look like 192.168.1.5:41234');if(a)api('connect',{address:a})}};
 $('all').onclick=()=>api('openall');
 $('pause').onclick=()=>api('set',{key:'paused',on:st.paused?0:1});
+const slim=v=>{document.body.classList.toggle('slim',v);(v?document.body:$('side')).insertBefore($('pause'),v?null:$('all'));$('panel').innerHTML=ic(v?'left_panel_open':'left_panel_close');$('panel').ariaLabel=v?'Show the side panel':'Hide the side panel'};slim(innerWidth<760);$('panel').onclick=()=>slim(!document.body.classList.contains('slim'));
 $('qual').onclick=e=>{const q=e.target.closest('button')?.dataset.q;if(q&&q!==st.quality)api('set',{key:'quality',on:q})};
-for(const k of['autoopen','dark','together','compare'])$(k).onchange=e=>api('set',{key:k,on:e.target.checked?1:0});
+for(const k of['inside','autoopen','dark','together','compare'])$(k).onchange=e=>api('set',{key:k,on:e.target.checked?1:0});
 const tab=q=>{$('tQr').ariaSelected=q;$('tCode').ariaSelected=!q;$('pQr').hidden=!q;$('pCode').hidden=q;if(!q)$('code').focus()};
 $('tQr').onclick=()=>tab(true);$('tCode').onclick=()=>tab(false);
 $('addBtn').onclick=async()=>{const q=await api('pairstart');if(q==='error')return;const n=29;let d='';[...q].forEach((v,i)=>{if(v==='1')d+=`M${i%n+4} ${Math.floor(i/n)+4}h1v1h-1z`});$('qr').innerHTML=`<svg viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code for pairing"><path d="${d}"/></svg>`;$('code').value='';$('addr').value='';$('addr').dataset.auto='';$('pairMsg').textContent='Waiting for the phone…';tab(true);$('add').showModal();kick()};
@@ -219,11 +247,95 @@ Phone isn’t found: Wireless debugging can switch itself off after a restart or
 
 Wireless debugging is greyed out: on a Samsung, check Settings › Security and privacy › Auto Blocker.
 
+Using a phone in this window: click and drag to tap and swipe, turn the wheel to scroll, right-click to go back. Click a screen before typing on it. Ctrl+V pastes from the computer. Hold Ctrl and drag to zoom.
+
 Picture lags: choose Smoothest, and use 5 GHz Wi-Fi with the phones and computer near the router.
 
-Control all phones together: clicks, swipes and typing on one phone are repeated at the same place on every open phone. Show the same app and page on each phone first. If one phone gets out of step, click the floating Pause button, fix that phone, then click it again to carry on. Phoenix also checks by itself when you stop clicking: if a phone has a different app, page, pop-up or typed text, it pauses and names the phone to check. It doesn’t compare names, messages or pictures, so it can’t tell two different chats apart. It’s off each time Phoenix starts.
+Control all phones together: clicks, swipes and typing on one phone are repeated at the same place on every open phone. Show the same app and page on each phone first. If one phone gets out of step, click Pause sharing, fix that phone, then click it again to carry on. Phoenix also checks by itself when you stop clicking: if a phone has a different app, page, pop-up or typed text, it pauses and names the phone to check. It doesn’t compare names, messages or pictures, so it can’t tell two different chats apart. It’s off each time Phoenix starts.
 
 Use this only on Wi-Fi you trust, and turn Wireless debugging off when you’re done for the day.`,null,'Got it');
+/* ----- phones shown in this window: pictures come over a WebSocket, are decoded by the browser and drawn on a canvas ----- */
+const views=new Map(); // phone -> {canvas,ctx,ws,dec,w,h,...}
+/* Phone encoders rarely say that pictures arrive in order, so decoders hold several back "just in case", which is felt as lag.
+   This adds that promise (H.264 annex E: bitstream_restriction, max_num_reorder_frames 0). Anything unusual is left as it was. */
+function inOrder(nal){
+  const raw=[];for(let i=0;i<nal.length;i++){if(i>1&&nal[i]===3&&!nal[i-1]&&!nal[i-2])continue;raw.push(nal[i])}
+  let p=8;const bit=()=>{if(p>=raw.length*8)throw 0;const b=raw[p>>3]>>(7-(p&7))&1;p++;return b},u=n=>{let v=0;while(n--)v=v*2+bit();return v},ue=()=>{let z=0;while(!bit())if(++z>31)throw 0;return 2**z-1+u(z)};
+  try{const prof=u(8);u(16);ue();
+    if([100,110,122,244,44,83,86,118,128].includes(prof)){if(ue()===3)bit();ue();ue();bit();if(bit())return nal}
+    ue();const poc=ue();if(!poc)ue();else if(poc===1)return nal;
+    const refs=ue();bit();ue();ue();if(!bit())bit();bit();if(bit())for(let i=0;i<4;i++)ue();
+    const at=p,vui=bit();let keep=0;
+    if(vui){if(bit()&&u(8)===255)u(32);if(bit())bit();if(bit()){u(4);if(bit())u(24)}if(bit()){ue();ue()}if(bit())u(65);
+      const hrd=()=>{if(!bit())return 0;const n=ue()+1;u(8);for(let i=0;i<n;i++){ue();ue();bit()}u(20);return 1},a=hrd(),b=hrd();if(a||b)bit();bit();keep=p;if(bit())return nal}
+    const out=[];for(let i=0;i<(keep||at);i++)out.push(raw[i>>3]>>(7-(i&7))&1);
+    const w=(v,n)=>{while(n--)out.push(v>>n&1)},wu=v=>{const n=32-Math.clz32(v+1);w(0,n-1);w(v+1,n)};
+    if(!keep){w(1,1);w(0,8)}              // the extra part is there; nothing in it but the line below
+    w(1,1);w(1,1);wu(2);wu(1);wu(16);wu(16);wu(0);wu(refs);w(1,1);while(out.length&7)out.push(0);
+    const res=[];let z=0;for(let i=0;i<out.length;i+=8){const b=parseInt(out.slice(i,i+8).join(''),2);if(z>1&&b<4){res.push(3);z=0}res.push(b);z=b?0:z+1}
+    return new Uint8Array(res)}catch{return nal}}
+function tidy(cfg){ // start-code separated parts; only the one with the picture's settings (type 7) changes
+  const cut=[];for(let i=0;i+3<cfg.length;i++)if(!cfg[i]&&!cfg[i+1]&&cfg[i+2]===1){cut.push(i+3);i+=2}
+  const parts=cut.map((s,k)=>{let e=k+1<cut.length?cut[k+1]-3:cfg.length;while(e>s&&!cfg[e-1])e--;return cfg.subarray(s,e)}).map(n=>(n[0]&31)===7?inOrder(n):n);
+  const out=new Uint8Array(parts.reduce((a,n)=>a+4+n.length,0));let o=0;for(const n of parts){out[o+3]=1;out.set(n,o+4);o+=4+n.length}
+  const sps=parts.find(n=>(n[0]&31)===7);return{bytes:out,codec:sps?'avc1.'+[...sps.subarray(1,4)].map(b=>b.toString(16).padStart(2,'0')).join(''):null}}
+let playable=null;
+async function canPlay(){try{return(await VideoDecoder.isConfigSupported({codec:'avc1.64002a',optimizeForLatency:true})).supported===true}catch{return false}}
+canPlay().then(v=>{playable=v;api('set',{key:'cantshow',on:v?0:1})});
+function show(c,p){const on=p.inside&&(p.state==='open'||p.state==='opening');c.classList.toggle('live',on&&p.state==='open');if(!on){hide(p.id);return}
+  if(views.has(p.id)||!playable)return;
+  const canvas=document.createElement('canvas');canvas.tabIndex=0;canvas.setAttribute('role','application');canvas.ariaLabel=p.name+' screen';canvas.width=9;canvas.height=20;
+  const v={id:p.id,canvas,ctx:canvas.getContext('2d',{alpha:false,desynchronized:true}),w:0,h:0,wait:true,cfg:null,down:new Map(),bad:0,sent:0,got:0,late:[],times:new Map()};
+  views.set(p.id,v);c.querySelector('.view').replaceChildren(canvas);hands(v);join(v)}
+function hide(id){const v=views.get(id);if(!v)return;views.delete(id);v.ws?.close();stopDec(v);v.canvas.remove()}
+function join(v){if(views.get(v.id)!==v)return;const ws=v.ws=new WebSocket(new URL('screen/'+encodeURIComponent(v.id),location.href.replace(/^http/,'ws')));ws.binaryType='arraybuffer';
+  ws.onmessage=e=>typeof e.data==='string'?navigator.clipboard?.writeText(e.data).catch(()=>{}):packet(v,new Uint8Array(e.data));
+  ws.onclose=()=>{if(views.get(v.id)===v)setTimeout(()=>join(v),300)}}
+function stopDec(v){try{v.dec?.close()}catch{}v.dec=null;v.wait=true;v.times.clear()}
+const fresh=v=>put(v,new Uint8Array([17]));
+function startDec(v){stopDec(v);v.sent=v.got;if(!v.cfg?.codec)return;
+  const d=v.dec=new VideoDecoder({output(f){if(v.dec!==d){f.close();return}
+      if(v.canvas.width!==f.displayWidth||v.canvas.height!==f.displayHeight){v.canvas.width=f.displayWidth;v.canvas.height=f.displayHeight;fit(v)}
+      v.ctx.drawImage(f,0,0);const t=v.times.get(f.timestamp);if(t){for(const k of v.times.keys())if(k<=f.timestamp)v.times.delete(k);v.late.push(performance.now()-t);if(v.late.length>300)v.late.shift()}v.got++;v.bad=0;f.close()},
+    error(){if(v.dec!==d)return;v.dec=null;v.wait=true;if(++v.bad>4)api('set',{key:'cantshow',on:1});else setTimeout(()=>{if(views.get(v.id)===v&&!v.dec){startDec(v);fresh(v)}},200*v.bad)}});
+  d.configure({codec:v.cfg.codec,optimizeForLatency:true})}
+function packet(v,b){const d=new DataView(b.buffer),f=b[0];
+  if(f&128){v.w=d.getUint32(4);v.h=d.getUint32(8);v.canvas.dataset.size=v.w+'x'+v.h;return}
+  const body=b.subarray(12);if(f&64){v.cfg=tidy(body);startDec(v);return}
+  if(!v.dec)return;const key=!!(f&32);if(v.wait&&!key)return;
+  if(!key&&v.dec.decodeQueueSize>12){v.wait=true;fresh(v);return}     // fell behind: skip to the next complete picture
+  let data=body;if(key){v.wait=false;data=new Uint8Array(v.cfg.bytes.length+body.length);data.set(v.cfg.bytes);data.set(body,v.cfg.bytes.length)}
+  const ts=(d.getUint32(0)&0x1fffffff)*4294967296+d.getUint32(4);v.times.set(ts,performance.now());v.sent++;
+  try{v.dec.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp:ts,data}))}catch{stopDec(v);startDec(v);fresh(v)}}
+/* fit the picture in its place without blurring the layout */
+function fit(v){const r=v.canvas.parentElement;if(!r?.clientWidth)return;const k=Math.min(r.clientWidth/v.canvas.width,r.clientHeight/v.canvas.height);v.canvas.style.width=Math.floor(v.canvas.width*k)+'px';v.canvas.style.height=Math.floor(v.canvas.height*k)+'px'}
+const sizes=new ResizeObserver(()=>{for(const v of views.values())fit(v)});
+/* ----- clicks and keys, in scrcpy 5.2's message format ----- */
+const put=(v,m)=>{if(v.ws?.readyState===1)v.ws.send(m)};
+const KEY={Enter:66,Backspace:67,Delete:112,Tab:61,Escape:111,ArrowUp:19,ArrowDown:20,ArrowLeft:21,ArrowRight:22,Home:122,End:123,PageUp:92,PageDown:93,' ':62};
+function key(v,code,meta=0){for(const a of[0,1]){const m=new DataView(new ArrayBuffer(14));m.setUint8(1,a);m.setUint32(2,code);m.setUint32(10,meta);put(v,m.buffer)}}
+const tap=(v,code)=>{if(code===4)for(const a of[0,1])put(v,new Uint8Array([4,a]));else key(v,code)};   // Back also wakes a dark phone
+function say(v,t){const b=new TextEncoder().encode(t);
+  if(b.length===t.length&&b.length<=300){const m=new Uint8Array(5+b.length);m[0]=1;new DataView(m.buffer).setUint32(1,b.length);m.set(b,5);put(v,m)}else paste(v,t)}
+function paste(v,t){let b=new TextEncoder().encode(t);if(b.length>262000){snack('That is too long to paste.');return}const m=new Uint8Array(14+b.length);m[0]=9;m[9]=1;new DataView(m.buffer).setUint32(10,b.length);m.set(b,14);put(v,m)}
+function place(v,e){const r=v.canvas.getBoundingClientRect(),c=(x,n)=>Math.min(Math.max(Math.round(x),0),n-1);return[c((e.clientX-r.left)*v.w/r.width,v.w),c((e.clientY-r.top)*v.h/r.height,v.h)]}
+function touch(v,a,id,[x,y]){const m=new DataView(new ArrayBuffer(32));m.setUint8(0,2);m.setUint8(1,a);m.setBigInt64(2,BigInt(id));m.setInt32(10,x);m.setInt32(14,y);m.setUint16(18,v.w);m.setUint16(20,v.h);m.setUint16(22,a===1?0:65535);put(v,m.buffer)}
+function hands(v){const c=v.canvas;sizes.observe(c.parentElement);let zoom=false;
+  const both=(a,e)=>{const p=place(v,e);touch(v,a,-2,p);if(zoom)touch(v,a,-3,[v.w-1-p[0],v.h-1-p[1]])};
+  c.onpointerdown=e=>{e.preventDefault();c.focus({focusVisible:false});if(!v.w)return;if(e.button===1){tap(v,3);return}if(e.button===2){tap(v,4);return}if(e.button||v.held)return;c.setPointerCapture(e.pointerId);v.held=true;zoom=e.ctrlKey;both(0,e)};
+  c.onpointermove=e=>{if(v.held)both(2,e)};
+  c.onpointerup=e=>{if(v.held&&!(e.buttons&1)){v.held=false;both(1,e)}};
+  c.onpointercancel=c.onlostpointercapture=e=>{if(v.held){v.held=false;both(1,e)}};
+  c.oncontextmenu=c.onauxclick=e=>e.preventDefault();
+  c.addEventListener('wheel',e=>{e.preventDefault();if(!v.w)return;const step=d=>e.deltaMode?Math.sign(d):d/100,n=d=>Math.max(-32768,Math.min(32767,Math.round(-step(d)/16*32768))),p=place(v,e),m=new DataView(new ArrayBuffer(21));
+    m.setUint8(0,3);m.setInt32(1,p[0]);m.setInt32(5,p[1]);m.setUint16(9,v.w);m.setUint16(11,v.h);m.setInt16(13,-n(e.deltaX));m.setInt16(15,n(e.deltaY));put(v,m.buffer)},{passive:false});
+  c.onkeydown=e=>{const k=e.key,meta=(e.shiftKey?0x41:0)|(e.ctrlKey?0x3000:0)|(e.altKey?0x12:0),alt=e.getModifierState('AltGraph');
+    if(e.isComposing||k==='Dead'||k==='Process')return;
+    if(e.ctrlKey&&!alt&&!e.altKey){const l=k.toLowerCase();if(l==='v')return;if(/^[acxz]$/.test(l)){e.preventDefault();key(v,l.charCodeAt(0)-68,0x3000|(e.shiftKey?0x41:0));return}if(k.length===1)return}
+    if(KEY[k]){e.preventDefault();key(v,KEY[k],meta&~0x12)}
+    else if([...k].length===1&&(!e.altKey||alt)){e.preventDefault();if(/^[a-z]$/i.test(k))key(v,k.toLowerCase().charCodeAt(0)-68,k<'a'?0x41:0);else say(v,k)}}}
+addEventListener('paste',e=>{const v=[...views.values()].find(v=>v.canvas===document.activeElement),t=e.clipboardData?.getData('text/plain');if(v&&t){e.preventDefault();paste(v,t)}});
+
 const es=new EventSource('events');es.onmessage=e=>render(JSON.parse(e.data));
 es.onerror=()=>{$('status').textContent='Phoenix has stopped. Close this window and open it again.'};
 </script></body></html>
