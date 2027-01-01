@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Phone Screens</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Phoenix</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:light dark;--primary:#006b66;--on-primary:#e1fffc;--primary-container:#6af1e9;--on-primary-container:#005854;--secondary:#6e5d2f;--on-secondary:#fff8ef;--secondary-container:#fee6ab;--on-secondary-container:#635326;--tertiary:#795a00;--on-tertiary:#fff8f0;--tertiary-container:#fac84f;--on-tertiary-container:#594200;--error:#ac3434;--on-error:#fff7f6;--error-container:#f56965;--on-error-container:#65000b;--surface:#e6feff;--on-surface:#00393b;--on-surface-variant:#2a686b;--surface-container-lowest:#ffffff;--surface-container-low:#d4fbfd;--surface-container:#c8f6f9;--surface-container-high:#bcf2f5;--surface-container-highest:#b0edf1;--outline:#488487;--outline-variant:#80bcc0;--inverse-surface:#001112;--inverse-on-surface:#84a3a4;--inverse-primary:#73faf2;--fast-spatial:345ms linear(0,0.0329,0.1169,0.2326,0.3641,0.4987,0.6271,0.7432,0.843,0.9249,0.9887,1.0356,1.0672,1.0858,1.0939,1.0939,1.0881,1.0784,1.0665,1.0537,1.0412,1.0295,1.0193,1.0107,1.0038,0.9986,0.9949,0.9926,0.9914,0.991,0.9913,0.9921,0.9931,0.9943,0.9955,0.9967,1);--default-spatial:410ms linear(0,0.0219,0.0776,0.1548,0.2439,0.3375,0.4305,0.5193,0.6013,0.6753,0.7406,0.7971,0.8451,0.8851,0.9179,0.9443,0.9651,0.9812,0.9932,1.0019,1.0079,1.0118,1.014,1.015,1.0151,1.0145,1.0135,1.0123,1.0109,1.0095,1.0081,1.0068,1.0056,1.0045,1.0036,1.0028,1);--slow-spatial:565ms linear(0,0.0219,0.0776,0.1548,0.2438,0.3374,0.4304,0.5191,0.6012,0.6752,0.7405,0.797,0.845,0.885,0.9178,0.9442,0.9651,0.9811,0.9931,1.0018,1.0079,1.0118,1.014,1.015,1.0151,1.0145,1.0135,1.0123,1.0109,1.0095,1.0081,1.0068,1.0056,1.0045,1.0036,1.0028,1);--fast-effects:135ms linear(0,0.0229,0.079,0.1535,0.2366,0.3214,0.4037,0.4809,0.5517,0.6153,0.6718,0.7214,0.7645,0.8016,0.8335,0.8606,0.8837,0.9031,0.9195,0.9333,0.9448,0.9544,0.9624,0.969,0.9745,0.979,0.9828,0.9859,0.9885,0.9906,0.9923,0.9937,0.9949,0.9958,0.9966,0.9972,1);--default-effects:210ms linear(0,0.0233,0.0803,0.1558,0.2397,0.3253,0.4082,0.4858,0.5567,0.6204,0.6768,0.7261,0.7689,0.8058,0.8373,0.8641,0.8868,0.9059,0.922,0.9355,0.9467,0.9561,0.9638,0.9703,0.9756,0.98,0.9836,0.9866,0.989,0.9911,0.9927,0.9941,0.9952,0.9961,0.9968,0.9974,1);--slow-effects:295ms linear(0,0.023,0.0794,0.1542,0.2374,0.3225,0.4049,0.4823,0.5531,0.6168,0.6732,0.7227,0.7657,0.8028,0.8346,0.8616,0.8846,0.9039,0.9202,0.9339,0.9453,0.9549,0.9628,0.9694,0.9748,0.9793,0.983,0.9861,0.9886,0.9907,0.9924,0.9938,0.9949,0.9959,0.9966,0.9973,1);}
@@ -103,7 +103,7 @@ input.t:focus{outline:0;border-color:var(--primary)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style></head><body>
 <div id="app">
-<header><h1>Phone Screens</h1><button class="icon" id="help" aria-label="Help"></button></header>
+<header><h1>Phoenix</h1><button class="icon" id="help" aria-label="Help"></button></header>
 <div id="status" role="status">Starting…</div>
 <main id="cards"></main>
 <div class="row"><button class="btn big main" id="all" disabled></button><button class="btn big" id="addBtn"></button></div>
@@ -164,7 +164,7 @@ function frame(now){raf=0;let more=false;
     if(t<=1.2||rot)more=true}
   if(more&&!raf)raf=requestAnimationFrame(frame)}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
-async function api(a,p={}){try{const r=await fetch('api/'+a,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(p)});return await r.text()}catch{snack('Phone Screens has stopped. Close this window and open it again.');return 'error'}}
+async function api(a,p={}){try{const r=await fetch('api/'+a,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(p)});return await r.text()}catch{snack('Phoenix has stopped. Close this window and open it again.');return 'error'}}
 let st={phones:[]},snT;
 function snack(m){$('snack').textContent=m;$('snack').classList.add('on');clearTimeout(snT);snT=setTimeout(()=>$('snack').classList.remove('on'),m.length<40?2500:6000)}
 const TXT={off:'Looking for it. Turn on Wireless debugging.',ready:'Ready',opening:'Opening…',open:'Screen is open'};
@@ -209,5 +209,5 @@ Picture lags: choose Smoothest, and use 5 GHz Wi-Fi with the phones and computer
 
 Use this only on Wi-Fi you trust, and turn Wireless debugging off when you’re done for the day.`,null,'Got it');
 const es=new EventSource('events');es.onmessage=e=>render(JSON.parse(e.data));
-es.onerror=()=>{$('status').textContent='Phone Screens has stopped. Close this window and open it again.'};
+es.onerror=()=>{$('status').textContent='Phoenix has stopped. Close this window and open it again.'};
 </script></body></html>

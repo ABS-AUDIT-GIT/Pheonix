@@ -1,4 +1,4 @@
-// Phone Screens: an open-source screen caster for Android phones, over Wi-Fi, on Windows.
+// Phoenix: an open-source screen caster for Android phones, over Wi-Fi, on Windows.
 // SPDX-License-Identifier: Apache-2.0
 // Uses scrcpy and adb (https://github.com/Genymobile/scrcpy) from the "scrcpy" folder beside this program.
 using System;
@@ -19,8 +19,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Phone Screens")]
-[assembly: AssemblyProduct("Phone Screens")]
+[assembly: AssemblyTitle("Phoenix")]
+[assembly: AssemblyProduct("Phoenix")]
 [assembly: AssemblyVersion("2.0.0.0")]
 
 // ---------- adb ----------
@@ -120,7 +120,7 @@ class Phone
 
 class Settings
 {
-    static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PhoneScreens");
+    static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Phoenix");
     static readonly string FilePath = Path.Combine(Dir, "phones.txt");
     public List<Phone> Phones = new List<Phone>();
     public HashSet<string> Removed = new HashSet<string>();
@@ -131,6 +131,11 @@ class Settings
     public static Settings Load()
     {
         var s = new Settings();
+        // Keep the phones saved by versions from before the app was renamed.
+        string older = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PhoneScreens", "phones.txt");
+        try { if (!File.Exists(FilePath) && File.Exists(older)) { Directory.CreateDirectory(Dir); File.Copy(older, FilePath); } }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
         try
         {
             foreach (var line in File.ReadAllLines(FilePath))
@@ -361,7 +366,9 @@ class Core
             lock (log) if (log.Length < 20000) log.AppendLine(e.Data);
         };
         proc.OutputDataReceived += h2; proc.ErrorDataReceived += h2;
-        proc.Exited += (s, e) =>
+        // .NET raises Exited while holding a lock on the process, which State() also needs while it holds "gate".
+        // Taking "gate" here directly could freeze the app, so the work moves to another thread.
+        proc.Exited += (s, e) => Task.Run(() =>
         {
             int exit = 0; try { exit = proc.ExitCode; } catch { }
             Thread.Sleep(200);
@@ -371,7 +378,7 @@ class Core
             if (exit == 2 || text.Contains("Device disconnected")) { Note(p.Name + " disconnected. It will reconnect when it's back on Wi-Fi."); wake.Set(); return; }
             var errors = text.Split('\n').Where(l => l.Contains("ERROR")).Select(l => l.Trim()).Take(4).ToArray();
             Note("The screen for " + p.Name + " didn't open.\n\n" + string.Join("\n", errors) + "\n\nUnlock the phone and try again. If it keeps happening, send a picture of this message.");
-        };
+        });
         try { proc.Start(); proc.BeginErrorReadLine(); proc.BeginOutputReadLine(); p.Screen = proc; }
         catch (Exception e) { Note("The screen couldn't open: " + e.Message); }
     }
@@ -608,7 +615,7 @@ static class Program
 
     static string FindBrowser()
     {
-        string set = Environment.GetEnvironmentVariable("PHONESCREENS_BROWSER"); if (!string.IsNullOrEmpty(set)) return set;
+        string set = Environment.GetEnvironmentVariable("PHOENIX_BROWSER"); if (!string.IsNullOrEmpty(set)) return set;
         foreach (var exe in new[] { "msedge.exe", "chrome.exe" })
         {
             foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
@@ -632,7 +639,7 @@ static class Program
         if (browser != null)
             try
             {
-                string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PhoneScreens", "window");
+                string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "window");
                 Directory.CreateDirectory(data);
                 Process.Start(new ProcessStartInfo(browser, "--app=" + url + " --user-data-dir=" + Adb.Quote(data) +
                     " --window-size=940,840 --no-first-run --no-default-browser-check --disable-sync --disable-background-mode --disable-extensions") { UseShellExecute = false });
@@ -647,7 +654,7 @@ static class Program
     {
         try
         {
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PhoneScreens");
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix");
             Directory.CreateDirectory(dir);
             File.AppendAllText(Path.Combine(dir, "log.txt"), DateTime.Now.ToString("HH:mm:ss ") + m + Environment.NewLine);
         }
@@ -657,11 +664,11 @@ static class Program
     [STAThread]
     static void Main()
     {
-        try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PhoneScreens", "log.txt")); } catch { }
+        try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "log.txt")); } catch { }
         Log("Start " + Environment.OSVersion + ", .NET " + Environment.Version);
         AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("Crash: " + e.ExceptionObject);
         try { Run(); }
-        catch (Exception e) { Log("Error: " + e); MessageBox.Show("Phone Screens couldn't start: " + e.Message, "Phone Screens"); }
+        catch (Exception e) { Log("Error: " + e); MessageBox.Show("Phoenix couldn't start: " + e.Message, "Phoenix"); }
         Log("End");
     }
 
@@ -670,23 +677,24 @@ static class Program
         try { SetProcessDPIAware(); } catch { }
         Application.EnableVisualStyles();
         bool first;
+        // The name from before the rename, so an older copy and this one never run together.
         using (var mutex = new Mutex(true, "PhoneScreensApp", out first))
         {
             // A window that was just closed needs a moment to finish.
             if (!first) try { first = mutex.WaitOne(6000); } catch (AbandonedMutexException) { first = true; }
-            if (!first) { MessageBox.Show("Phone Screens is already open. Look for it on the taskbar.", "Phone Screens"); return; }
+            if (!first) { MessageBox.Show("Phoenix, or its older version Phone Screens, is already open. Look for it on the taskbar.", "Phoenix"); return; }
             if (!File.Exists(Adb.Exe) || !File.Exists(Adb.Scrcpy))
-            { MessageBox.Show("The \"scrcpy\" folder is missing. Keep it in the same folder as this program.", "Phone Screens"); return; }
+            { MessageBox.Show("The \"scrcpy\" folder is missing. Keep it in the same folder as this program.", "Phoenix"); return; }
             var core = new Core(); var page = new PageServer(core); core.Start();
             try { OpenWindow(page.Url); }
-            catch (Exception e) { MessageBox.Show("The window couldn't open: " + e.Message, "Phone Screens"); core.Stop(); return; }
+            catch (Exception e) { MessageBox.Show("The window couldn't open: " + e.Message, "Phoenix"); core.Stop(); return; }
             var wait = Stopwatch.StartNew(); bool retried = false;
             while (!page.Gone)
             {
                 Thread.Sleep(300);
                 if (!page.EverConnected && !retried && wait.Elapsed.TotalSeconds > 25)
                 { retried = true; try { Process.Start(new ProcessStartInfo(page.Url) { UseShellExecute = true }); } catch { } }
-                if (!page.EverConnected && wait.Elapsed.TotalSeconds > 90) { MessageBox.Show("The window didn't open. Close this message and try again.", "Phone Screens"); break; }
+                if (!page.EverConnected && wait.Elapsed.TotalSeconds > 90) { MessageBox.Show("The window didn't open. Close this message and try again.", "Phoenix"); break; }
             }
             core.Stop();
             mutex.ReleaseMutex();

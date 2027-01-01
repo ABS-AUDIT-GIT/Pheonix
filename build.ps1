@@ -1,16 +1,16 @@
-# Builds "Phone Screens" with the C# compiler that is part of Windows, and fetches the official scrcpy release.
+# Builds "Phoenix" with the C# compiler that is part of Windows, and fetches the official scrcpy release.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $version = '5.2'
 $sha256 = 'f5f70ed1f7fa09577f1b6d79743623bfd52f325c5e4d3c37eec6771d8234e0fa'
 $src = Join-Path $PSScriptRoot 'src'
-$out = Join-Path $PSScriptRoot 'dist\Phone Screens'
+$out = Join-Path $PSScriptRoot 'dist\Phoenix'
 New-Item -ItemType Directory -Force $out | Out-Null
 
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 "/out:$out\Phone Screens.exe" `
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 "/out:$out\Phoenix.exe" `
     "/win32icon:$src\app.ico" "/resource:$src\ui.html,ui.html" "/resource:$src\font.woff2,font.woff2" "/resource:$src\icon.svg,icon.svg" `
-    /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "$src\PhoneScreens.cs"
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "$src\Phoenix.cs"
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 
 if (-not (Test-Path "$out\scrcpy\scrcpy.exe")) {

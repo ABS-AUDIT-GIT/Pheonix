@@ -1,6 +1,6 @@
 # Third-party notices
 
-Phone Screens is licensed under Apache-2.0. It uses the work below.
+Phoenix is licensed under Apache-2.0. It uses the work below.
 
 | Component | Use | License |
 | --- | --- | --- |

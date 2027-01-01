@@ -1,4 +1,4 @@
-# Phone Screens
+# Phoenix
 
 An open-source screen caster for Android. See and control your phones from a Windows computer over Wi-Fi, without a cable or typed commands.
 
@@ -21,19 +21,19 @@ No developer tools are needed. In PowerShell, from this folder:
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This creates `dist\Phone Screens`. Open `Phone Screens.exe` in that folder. The build downloads scrcpy from its official release and checks it against the published checksum.
+This creates `dist\Phoenix`. Open `Phoenix.exe` in that folder. The build downloads scrcpy from its official release and checks it against the published checksum.
 
 ## Add a phone
 
 1. On the phone, open **Settings > About phone** and tap **Build number** 7 times. On Samsung it's under **Software information**.
 2. In **Developer options**, turn on **Wireless debugging** and tap the words to open its page.
-3. In Phone Screens, click **Add a phone** and follow the steps.
+3. In Phoenix, click **Add a phone** and follow the steps.
 
 If Windows asks about network access for adb, choose **Allow**.
 
 ## Privacy and safety
 
-Phone Screens talks only to your phones and to its own window on your computer. It has no accounts, ads or tracking. Names and serial numbers of your phones are kept in `%APPDATA%\PhoneScreens` on your computer.
+Phoenix talks only to your phones and to its own window on your computer. It has no accounts, ads or tracking. Names and serial numbers of your phones are kept in `%APPDATA%\Phoenix` on your computer.
 
 Wireless debugging gives a paired computer full control of the phone. Use it only on Wi-Fi you trust, and turn it off when you don't need it.
 
