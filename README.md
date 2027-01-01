@@ -5,6 +5,7 @@ An open-source screen caster for Android. See and control your phones from a Win
 - Pair by scanning a QR code or typing a 6-digit code. You do it once for each phone.
 - Finds paired phones again by itself, even when their address changes.
 - Add, rename and remove as many phones as you like, and open them side by side.
+- Control all phones together: clicks, swipes and typing on one phone are repeated on the others, scaled to each screen. A floating button pauses it so you can fix one phone.
 - Three picture settings, from least delay to sharpest.
 - Material 3 Expressive design, with light and dark themes.
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Uses scrcpy and adb (https://github.com/Genymobile/scrcpy) from the "scrcpy" folder beside this program.
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -111,6 +112,9 @@ class Phone
     public string Serial, Name;
     public string AdbId;            // set while connected
     public Process Screen;
+    public Link Link;              // null when the screen was opened without shared control
+    public bool Direct;            // the shared-control route failed once, so open it the plain way
+    public string Title;           // what the window is called now
     public volatile bool Shown;    // the picture has arrived
     public DateTime Started;
     public bool Reopen;            // closed only to apply a new picture setting
@@ -241,6 +245,304 @@ static class Qr
     public static string Cells(string text) { var m = Encode(text); var sb = new StringBuilder(); foreach (bool b in m) sb.Append(b ? '1' : '0'); return sb.ToString(); }
 }
 
+// ---------- shared control ----------
+// scrcpy reaches a phone through an adb tunnel. Phoenix sits in the middle of that tunnel, so it can read the clicks and
+// typing scrcpy sends to one phone and repeat them on the others. Formats are from scrcpy 5.2 (control_msg.c, demuxer.c).
+class Link
+{
+    readonly Hub hub; readonly TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
+    readonly BlockingCollection<byte[]> toDevice = new BlockingCollection<byte[]>();
+    readonly Dictionary<string, Held> held = new Dictionary<string, Held>();   // finger or key that is down -> who got it
+    readonly List<TcpClient> sockets = new List<TcpClient>();
+    TcpClient control; bool closed;
+    public readonly int TunnelPort, AdbPort;
+    public volatile bool Confirmed, Ready;
+    volatile int width, height;
+    class Held { public Link[] Others; public byte[] Release; }
+
+    public Link(Hub h)
+    {
+        hub = h; listener.Start(); TunnelPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var free = new TcpListener(IPAddress.Loopback, 0); free.Start(); AdbPort = ((IPEndPoint)free.LocalEndpoint).Port; free.Stop();
+        Run(Accept);
+    }
+    static void Run(Action a) { new Thread(() => { try { a(); } catch { } }) { IsBackground = true }.Start(); }
+
+    TcpClient Track(TcpClient c)
+    {
+        c.NoDelay = true;
+        lock (sockets) { if (closed) { c.Close(); throw new IOException("closed"); } sockets.Add(c); }
+        return c;
+    }
+    TcpClient Dial() { var c = new TcpClient(AddressFamily.InterNetwork); c.Connect(IPAddress.Loopback, AdbPort); return Track(c); }
+
+    void Accept()
+    {
+        while (true)
+        {
+            var client = Track(listener.AcceptTcpClient());
+            if (Confirmed) { Control(client); listener.Stop(); return; }
+            // Until the phone is listening, adb drops the connection and scrcpy tries again.
+            try { Video(client, Dial()); } catch { client.Close(); }
+        }
+    }
+
+    // The first connection carries the picture. It starts with one byte that says the phone is there.
+    void Video(TcpClient client, TcpClient device)
+    {
+        var from = device.GetStream(); var to = client.GetStream();
+        int first = from.ReadByte();
+        if (first < 0) { device.Close(); client.Close(); return; }
+        control = Dial();          // the phone expects the control connection next; open it before scrcpy removes the tunnel
+        Confirmed = true;
+        to.WriteByte((byte)first);
+        Run(() => { try { Picture(from, to); } finally { Close(); } });
+        Run(() => { try { var b = new byte[64]; while (to.Read(b, 0, b.Length) > 0) { } } finally { Close(); } });
+    }
+
+    // Passes the picture through untouched, and notes its size each time it changes.
+    void Picture(Stream from, Stream to)
+    {
+        var buf = new byte[65536];
+        Copy(from, to, buf, 68);                                    // phone name, codec
+        while (true)
+        {
+            Fill(from, buf, 0, 12); to.Write(buf, 0, 12);
+            if ((buf[0] & 0x80) != 0) { width = I32(buf, 4); height = I32(buf, 8); }
+            else Copy(from, to, buf, I32(buf, 8));
+        }
+    }
+
+    void Control(TcpClient client)
+    {
+        var fromPhone = control.GetStream(); var fromPc = new BufferedStream(client.GetStream(), 8192); var toPc = client.GetStream();
+        Run(() => { try { var b = new byte[65536]; int n; while ((n = fromPhone.Read(b, 0, b.Length)) > 0) toPc.Write(b, 0, n); } finally { Close(); } });
+        Run(() => { try { foreach (var m in toDevice.GetConsumingEnumerable()) fromPhone.Write(m, 0, m.Length); } finally { Close(); } });
+        Ready = true; hub.Add(this);
+        Run(() =>
+        {
+            try
+            {
+                while (true)
+                {
+                    var m = ReadMessage(fromPc);
+                    if (m == null) break;
+                    Send(m);
+                    Repeat(m);
+                }
+            }
+            finally { Close(); }
+        });
+    }
+
+    void Send(byte[] m) { try { toDevice.Add(m); } catch (InvalidOperationException) { } }
+
+    // Sizes of every message scrcpy 5.2 can send. An unknown one ends the connection: guessing could send wrong clicks.
+    static byte[] ReadMessage(Stream s)
+    {
+        int type = s.ReadByte(); if (type < 0) return null;
+        var m = new MemoryStream(); m.WriteByte((byte)type);
+        switch (type)
+        {
+            case 0: More(s, m, 13); break;                                      // key
+            case 1: case 22: More(s, m, Big(More(s, m, 4))); break;             // text, file to scan
+            case 2: More(s, m, 31); break;                                      // touch
+            case 3: More(s, m, 20); break;                                      // scroll
+            case 4: case 8: case 10: case 18: More(s, m, 1); break;             // back, read clipboard, phone screen on/off, torch
+            case 5: case 6: case 7: case 11: case 15: case 17: case 19: case 20: break;
+            case 9: More(s, m, 9); More(s, m, Big(More(s, m, 4))); break;       // set clipboard
+            case 12: More(s, m, 6); More(s, m, Big(More(s, m, 1))); More(s, m, Big(More(s, m, 2))); break;
+            case 13: More(s, m, 2); More(s, m, Big(More(s, m, 2))); break;
+            case 14: More(s, m, 2); break;
+            case 16: More(s, m, Big(More(s, m, 1))); break;
+            case 21: More(s, m, 4); break;
+            default: throw new IOException("unknown message " + type);
+        }
+        return m.ToArray();
+    }
+
+    void Repeat(byte[] m)
+    {
+        switch (m[0])
+        {
+            case 0: Press("key" + I32(m, 2), m, m[1], 1); break;
+            case 4: Press("back", m, m[1], 1); break;
+            case 2:
+                if (m[1] <= 3) Press("finger" + BitConverter.ToInt64(m, 2), m, m[1], 1);   // down, up, move, cancel; not hovering
+                break;
+            case 9:
+                if (m[9] == 0) break;                                           // only when pasting
+                var paste = (byte[])m.Clone(); Array.Clear(paste, 1, 8);        // no reply wanted
+                foreach (var o in hub.Others(this)) o.Send(paste);
+                break;
+            case 1: case 3: case 5: case 6: case 7: case 11:
+                foreach (var o in hub.Others(this)) Forward(o, m);
+                break;
+        }
+    }
+
+    // Whoever got the press also gets the release, even if shared control is switched off in between.
+    void Press(string what, byte[] m, int action, int up)
+    {
+        Held h; held.TryGetValue(what, out h);
+        if (action == 0 && h == null)
+        {
+            var others = hub.Others(this).Where(o => m[0] != 2 || SameWay(o)).ToArray();
+            if (others.Length == 0) return;
+            held[what] = h = new Held { Others = others };
+        }
+        if (h == null) return;
+        h.Release = (byte[])m.Clone(); h.Release[1] = (byte)up;
+        foreach (var o in h.Others) if (action != 2 || o.toDevice.Count < 100) Forward(o, m);
+        if (action == 1 || action == 3) held.Remove(what);
+    }
+
+    bool SameWay(Link o)
+    {
+        if (width == 0 || o.width == 0) return false;
+        if ((width > height) == (o.width > o.height)) return true;
+        hub.Turned(); return false;
+    }
+
+    // The same place on the other phone: positions are scaled to its picture, which it checks.
+    void Forward(Link o, byte[] m)
+    {
+        int at = m[0] == 2 ? 10 : m[0] == 3 ? 1 : -1;
+        if (at < 0) { o.Send(m); return; }
+        int w = U16(m, at + 8), h = U16(m, at + 10), ow = o.width, oh = o.height;
+        if (w == 0 || h == 0 || ow == 0 || oh == 0 || (m[0] == 3 && !SameWay(o))) return;
+        var c = (byte[])m.Clone();
+        Put32(c, at, (int)Math.Round((double)I32(m, at) * ow / w)); Put32(c, at + 4, (int)Math.Round((double)I32(m, at + 4) * oh / h));
+        c[at + 8] = (byte)(ow >> 8); c[at + 9] = (byte)ow; c[at + 10] = (byte)(oh >> 8); c[at + 11] = (byte)oh;
+        o.Send(c);
+    }
+
+    public void Close()
+    {
+        lock (sockets) { if (closed) return; closed = true; }
+        Ready = false; hub.Remove(this);
+        try { listener.Stop(); } catch { }
+        try { foreach (var h in held.Values.ToArray()) foreach (var o in h.Others) Forward(o, h.Release); } catch { }
+        toDevice.CompleteAdding();
+        lock (sockets) foreach (var s in sockets) try { s.Close(); } catch { }
+    }
+
+    static int I32(byte[] b, int i) { return b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; }
+    static int U16(byte[] b, int i) { return b[i] << 8 | b[i + 1]; }
+    static void Put32(byte[] b, int i, int v) { b[i] = (byte)(v >> 24); b[i + 1] = (byte)(v >> 16); b[i + 2] = (byte)(v >> 8); b[i + 3] = (byte)v; }
+    static int Big(byte[] b) { int v = 0; foreach (byte x in b) v = v << 8 | x; if (v < 0 || v > 1 << 18) throw new IOException("bad length"); return v; }
+    static byte[] More(Stream s, MemoryStream m, int n) { var b = new byte[n]; Fill(s, b, 0, n); m.Write(b, 0, n); return b; }
+    static void Fill(Stream s, byte[] b, int at, int n) { while (n > 0) { int r = s.Read(b, at, n); if (r <= 0) throw new EndOfStreamException(); at += r; n -= r; } }
+    static void Copy(Stream from, Stream to, byte[] buf, int n)
+    {
+        while (n > 0) { int r = from.Read(buf, 0, Math.Min(n, buf.Length)); if (r <= 0) throw new EndOfStreamException(); to.Write(buf, 0, r); n -= r; }
+    }
+}
+
+class Hub
+{
+    readonly List<Link> links = new List<Link>();
+    public volatile bool Together, Paused; DateTime turned;
+    public bool On { get { return Together && !Paused; } }
+    public void Add(Link l) { lock (links) links.Add(l); }
+    public void Remove(Link l) { lock (links) links.Remove(l); }
+    public Link[] Others(Link me) { if (!On) return new Link[0]; lock (links) return links.Where(l => l != me && l.Ready).ToArray(); }
+    public int Count { get { lock (links) return links.Count; } }
+    public void Turned() { turned = DateTime.UtcNow; }
+    public bool JustTurned { get { return (DateTime.UtcNow - turned).TotalSeconds < 5; } }
+}
+
+// ---------- floating pause button ----------
+// Stays above the phone windows while shared control is on, without taking the keyboard away from them.
+class FloatButton : Form
+{
+    readonly Hub hub; readonly Action changed; readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 15 };
+    readonly float scale; Point down, origin; bool pressed, dragged, placed; float mix, squeeze; DateTime last = DateTime.UtcNow;
+    static readonly Color Live = Color.FromArgb(0, 107, 102), LiveText = Color.FromArgb(225, 255, 252), Held = Color.FromArgb(250, 200, 79), HeldText = Color.FromArgb(89, 66, 0);
+
+    FloatButton(Hub h, Action onChange)
+    {
+        hub = h; changed = onChange;
+        using (var g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
+        Text = "Phoenix pause button"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+        AutoScaleMode = AutoScaleMode.None; DoubleBuffered = true; Cursor = Cursors.Hand; Size = new Size(S(230), S(64)); Location = new Point(-4000, -4000);
+        Font = new Font("Segoe UI", 12f, FontStyle.Bold); AccessibleName = "Pause or resume shared control";
+        timer.Tick += (s, e) => Step(); timer.Start();
+    }
+    int S(float v) { return (int)Math.Round(v * scale); }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80; return p; } }   // no focus, no Alt+Tab entry
+
+    public static void Start(Hub hub, Action changed)
+    {
+        var t = new Thread(() =>
+        {
+            try { var f = new FloatButton(hub, changed); f.CreateHandle(); Application.Run(new ApplicationContext()); GC.KeepAlive(f); }
+            catch (ThreadAbortException) { }
+            catch (Exception e) { Program.Log("Floating button: " + e.Message); }
+        }) { IsBackground = true };
+        t.SetApartmentState(ApartmentState.STA); t.Start();
+    }
+
+    void Step()
+    {
+        bool want = hub.Together && hub.Count > 0;
+        if (want && !Visible)
+        {
+            if (!placed)
+            {
+                // Just right of the phone windows, where there's room.
+                var wa = Screen.PrimaryScreen.WorkingArea; int step = (int)(wa.Height * 0.88) / 2 + 16;
+                Location = new Point(Math.Min(wa.Left + 24 + hub.Count * step * 11 / 10, wa.Right - Width - S(24)), wa.Top + (wa.Height - Height) / 2); placed = true;
+            }
+            mix = hub.Paused ? 1 : 0; Show();
+        }
+        else if (!want && Visible) Hide();
+        if (!Visible) { timer.Interval = 150; last = DateTime.UtcNow; return; }
+        timer.Interval = 15;
+        float dt = Math.Min(0.05f, (float)(DateTime.UtcNow - last).TotalSeconds); last = DateTime.UtcNow;
+        float m = mix + ((hub.Paused ? 1 : 0) - mix) * Math.Min(1, dt * 14), q = squeeze + ((pressed ? 1 : 0) - squeeze) * Math.Min(1, dt * 22);
+        if (Math.Abs(m - mix) > 0.002 || Math.Abs(q - squeeze) > 0.002 || Region == null) { mix = m; squeeze = q; Shape(); Invalidate(); }
+    }
+
+    // Round when idle, squarer while pressed or paused, like the buttons in the main window.
+    System.Drawing.Drawing2D.GraphicsPath Outline()
+    {
+        float r = Height / 2f - Height * 0.22f * Math.Max(mix, squeeze), d = r * 2; var p = new System.Drawing.Drawing2D.GraphicsPath();
+        p.AddArc(0, 0, d, d, 180, 90); p.AddArc(Width - d, 0, d, d, 270, 90); p.AddArc(Width - d, Height - d, d, d, 0, 90); p.AddArc(0, Height - d, d, d, 90, 90); p.CloseFigure(); return p;
+    }
+    void Shape() { using (var p = Outline()) { var old = Region; Region = new Region(p); if (old != null) old.Dispose(); } }
+    static Color Blend(Color a, Color b, float t) { return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t)); }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; bool paused = hub.Paused;
+        g.Clear(Blend(Live, Held, mix));
+        using (var ink = new SolidBrush(Blend(LiveText, HeldText, mix)))
+        {
+            float x = S(26), y = Height / 2f, u = S(10);
+            if (paused) g.FillPolygon(ink, new[] { new PointF(x, y - u), new PointF(x + u * 1.7f, y), new PointF(x, y + u) });
+            else { g.FillRectangle(ink, x, y - u, u * 0.6f, u * 2); g.FillRectangle(ink, x + u * 1.1f, y - u, u * 0.6f, u * 2); }
+            var f = new StringFormat { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap };
+            g.DrawString(paused ? "Resume sharing" : "Pause sharing", Font, ink, new RectangleF(S(56), 0, Width - S(60), Height), f);
+        }
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e) { if (e.Button != MouseButtons.Left) return; pressed = true; dragged = false; down = Control.MousePosition; origin = Location; }
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        if (!pressed) return;
+        var p = Control.MousePosition; int dx = p.X - down.X, dy = p.Y - down.Y;
+        if (dragged || Math.Abs(dx) + Math.Abs(dy) > S(6)) { dragged = true; Location = new Point(origin.X + dx, origin.Y + dy); }
+    }
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        if (!pressed) return; pressed = false;
+        if (!dragged) { hub.Paused = !hub.Paused; changed(); }
+    }
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) e.Cancel = true; base.OnFormClosing(e); }
+}
+
 // ---------- phones: everything below is guarded by "gate" ----------
 class Core
 {
@@ -260,10 +562,28 @@ class Core
     volatile bool closing;
     string status = "Starting\u2026", note = ""; int noteId;
     PairSession pair;
+    readonly Hub hub = new Hub();
 
     class PairSession { public string Name, Secret, Message = "Waiting for the phone\u2026", Auto = ""; public volatile bool Busy, Done, Ended; }
 
-    public void Start() { new Thread(Watch) { IsBackground = true }.Start(); }
+    public bool AnyOpen { get { lock (gate) return settings.Phones.Any(p => p.IsOpen); } }
+    public void WindowClosed() { hub.Together = false; wake.Set(); }   // never leave shared control on with no switch in sight
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowText(IntPtr w, string text);
+
+    // The phones' own windows also say when shared control is on.
+    void Titles()
+    {
+        Phone[] open; lock (gate) open = settings.Phones.Where(p => p.IsOpen && p.Shown).ToArray();
+        foreach (var p in open)
+        {
+            string want = p.Name + (hub.Together && p.Link != null ? hub.Paused ? "  (only this phone)" : "  (controlling all phones)" : "");
+            if (want == p.Title) continue;
+            try { p.Screen.Refresh(); var w = p.Screen.MainWindowHandle; if (w != IntPtr.Zero && SetWindowText(w, want)) p.Title = want; } catch { }
+        }
+    }
+
+    public void Start() { FloatButton.Start(hub, () => wake.Set()); new Thread(Watch) { IsBackground = true }.Start(); }
     public void Stop()
     {
         closing = true; wake.Set();
@@ -279,6 +599,7 @@ class Core
         catch (Exception e) { lock (gate) status = "The phone tool didn't start: " + e.Message; return; }
         while (!closing)
         {
+            Titles();
             try { Poll(); } catch (Exception e) { lock (gate) status = "Problem: " + e.Message; }
             wake.WaitOne(3000);
         }
@@ -353,16 +674,21 @@ class Core
             "--window-height=" + h, "--no-audio", "--no-mouse-hover" };
         args.AddRange(Qualities[settings.Quality]);
         if (settings.DarkPhone) args.Add("--turn-screen-off");
+        Link link = null;
+        bool direct = p.Direct; p.Direct = false;      // only the one retry goes the plain way
+        if (!direct)
+            try { link = new Link(hub); args.AddRange(new[] { "--force-adb-forward", "--port=" + link.AdbPort, "--tunnel-host=127.0.0.1", "--tunnel-port=" + link.TunnelPort }); }
+            catch { link = null; }
         var psi = new ProcessStartInfo(Adb.Scrcpy, string.Join(" ", args.Select(Adb.Quote).ToArray()))
         { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Adb.ToolDir, RedirectStandardError = true, RedirectStandardOutput = true };
         psi.EnvironmentVariables["ADB"] = Adb.Exe;
         var log = new StringBuilder();
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        p.Shown = false; p.Started = DateTime.UtcNow;
+        p.Shown = false; p.Started = DateTime.UtcNow; p.Title = p.Name;
         DataReceivedEventHandler h2 = (s, e) =>
         {
             if (e.Data == null) return;
-            if (e.Data.Contains("Renderer:")) p.Shown = true;
+            if (e.Data.Contains("Renderer:")) { p.Shown = true; wake.Set(); }
             lock (log) if (log.Length < 20000) log.AppendLine(e.Data);
         };
         proc.OutputDataReceived += h2; proc.ErrorDataReceived += h2;
@@ -372,15 +698,19 @@ class Core
         {
             int exit = 0; try { exit = proc.ExitCode; } catch { }
             Thread.Sleep(200);
+            if (link != null) link.Close();
             lock (gate) if (stopping.Remove(p.Serial)) { if (p.Reopen && settings.Phones.Contains(p)) Open(p); p.Reopen = false; return; }
             if (exit == 0) return;
             string text; lock (log) text = log.ToString();
+            if (link != null && !link.Confirmed)
+                lock (gate) if (settings.Phones.Contains(p) && p.AdbId != null)
+                { p.Direct = true; Open(p); Note(p.Name + " is opening without shared control."); return; }
             if (exit == 2 || text.Contains("Device disconnected")) { Note(p.Name + " disconnected. It will reconnect when it's back on Wi-Fi."); wake.Set(); return; }
             var errors = text.Split('\n').Where(l => l.Contains("ERROR")).Select(l => l.Trim()).Take(4).ToArray();
             Note("The screen for " + p.Name + " didn't open.\n\n" + string.Join("\n", errors) + "\n\nUnlock the phone and try again. If it keeps happening, send a picture of this message.");
         });
-        try { proc.Start(); proc.BeginErrorReadLine(); proc.BeginOutputReadLine(); p.Screen = proc; }
-        catch (Exception e) { Note("The screen couldn't open: " + e.Message); }
+        try { proc.Start(); proc.BeginErrorReadLine(); proc.BeginOutputReadLine(); p.Screen = proc; p.Link = link; }
+        catch (Exception e) { if (link != null) link.Close(); Note("The screen couldn't open: " + e.Message); }
     }
 
     void CloseScreen(Phone p)
@@ -488,6 +818,8 @@ class Core
                     foreach (var q in settings.Phones.Where(q => q.IsOpen)) { q.Reopen = true; CloseScreen(q); }
                     return "ok";
                 }
+                if (arg("key") == "together") { hub.Paused = false; hub.Together = on; wake.Set(); return "ok"; }      // not saved: always off when the app starts
+                if (arg("key") == "paused") { hub.Paused = on; wake.Set(); return "ok"; }
                 if (arg("key") == "autoopen") settings.AutoOpen = on; else if (arg("key") == "dark") settings.DarkPhone = on; else return "bad key";
                 Save(); return "ok";
             }
@@ -519,6 +851,7 @@ class Core
     {
         lock (gate)
             return "{\"status\":" + J(status) + ",\"autoopen\":" + B(settings.AutoOpen) + ",\"dark\":" + B(settings.DarkPhone) + ",\"quality\":" + J(settings.Quality)
+                + ",\"together\":" + B(hub.Together) + ",\"paused\":" + B(hub.Paused) + ",\"linked\":" + hub.Count + ",\"turned\":" + B(hub.JustTurned)
                 + ",\"note\":" + J(note) + ",\"noteId\":" + noteId
                 + ",\"pair\":" + J(pair == null ? "" : pair.Message) + ",\"pairAddress\":" + J(pair == null ? "" : pair.Auto) + ",\"paired\":" + B(pair != null && pair.Done)
                 + ",\"phones\":[" + string.Join(",", settings.Phones.Select(p => "{\"id\":" + J(p.Serial) + ",\"name\":" + J(p.Name) + ",\"state\":\"" + p.State + "\"}").ToArray()) + "]}";
@@ -534,6 +867,7 @@ class PageServer
     readonly Stopwatch clock = Stopwatch.StartNew();
     int Port { get { return ((IPEndPoint)listener.LocalEndpoint).Port; } }
     public string Url { get { return "http://127.0.0.1:" + Port + "/" + token + "/"; } }
+    public void Expect() { Interlocked.Exchange(ref lastSeen, clock.ElapsedMilliseconds + 15000); }
     public bool Gone { get { return EverConnected && Thread.VolatileRead(ref live) == 0 && clock.ElapsedMilliseconds - Interlocked.Read(ref lastSeen) > 2500; } }
 
     public PageServer(Core c)
@@ -582,6 +916,7 @@ class PageServer
             Send(o, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(core.Handle(path.Substring(4), a => form.ContainsKey(a) ? form[a] : "")));
         }
         else if (first[0] != "GET") Send(o, "405 Method Not Allowed", "text/plain", new byte[0]);
+        else if (path == "hello") { Expect(); Send(o, "200 OK", "text/plain", Encoding.ASCII.GetBytes("Phoenix")); }
         else if (path == "") Send(o, "200 OK", "text/html; charset=utf-8", Res("ui.html"));
         else if (path == "font.woff2") Send(o, "200 OK", "font/woff2", Res("font.woff2"));
         else if (path == "icon.svg") Send(o, "200 OK", "image/svg+xml", Res("icon.svg"));
@@ -605,7 +940,7 @@ class PageServer
                 Thread.Sleep(200);
             }
         }
-        finally { Interlocked.Exchange(ref lastSeen, clock.ElapsedMilliseconds); Interlocked.Decrement(ref live); }
+        finally { if (Interlocked.Read(ref lastSeen) < clock.ElapsedMilliseconds) Interlocked.Exchange(ref lastSeen, clock.ElapsedMilliseconds); Interlocked.Decrement(ref live); }
     }
 }
 
@@ -672,6 +1007,22 @@ static class Program
         Log("End");
     }
 
+    static readonly string UrlFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "window.txt");
+
+    // Phoenix is already running, perhaps with only phone screens left: show its window again.
+    static bool ShowRunning()
+    {
+        try
+        {
+            string url = File.ReadAllText(UrlFile);
+            if (!Regex.IsMatch(url, @"^http://127\.0\.0\.1:\d+/[0-9a-f]{64}/$")) return false;
+            var ask = (HttpWebRequest)WebRequest.Create(url + "hello"); ask.Proxy = null; ask.Timeout = 3000;
+            using (var answer = ask.GetResponse()) using (var r = new StreamReader(answer.GetResponseStream())) if (r.ReadToEnd() != "Phoenix") return false;
+            OpenWindow(url); return true;
+        }
+        catch { return false; }
+    }
+
     static void Run()
     {
         try { SetProcessDPIAware(); } catch { }
@@ -681,21 +1032,27 @@ static class Program
         using (var mutex = new Mutex(true, "PhoneScreensApp", out first))
         {
             // A window that was just closed needs a moment to finish.
+            if (!first) try { first = mutex.WaitOne(1000); } catch (AbandonedMutexException) { first = true; }
+            if (!first && ShowRunning()) return;
             if (!first) try { first = mutex.WaitOne(6000); } catch (AbandonedMutexException) { first = true; }
             if (!first) { MessageBox.Show("Phoenix, or its older version Phone Screens, is already open. Look for it on the taskbar.", "Phoenix"); return; }
             if (!File.Exists(Adb.Exe) || !File.Exists(Adb.Scrcpy))
             { MessageBox.Show("The \"scrcpy\" folder is missing. Keep it in the same folder as this program.", "Phoenix"); return; }
             var core = new Core(); var page = new PageServer(core); core.Start();
+            try { Directory.CreateDirectory(Path.GetDirectoryName(UrlFile)); File.WriteAllText(UrlFile, page.Url); } catch { }
             try { OpenWindow(page.Url); }
             catch (Exception e) { MessageBox.Show("The window couldn't open: " + e.Message, "Phoenix"); core.Stop(); return; }
-            var wait = Stopwatch.StartNew(); bool retried = false;
-            while (!page.Gone)
+            var wait = Stopwatch.StartNew(); bool retried = false, away = false;
+            // The phones' screens run through this program, so it stays until the last one is closed.
+            while (!page.Gone || core.AnyOpen)
             {
                 Thread.Sleep(300);
+                if (page.Gone != away) { away = !away; if (away) core.WindowClosed(); }
                 if (!page.EverConnected && !retried && wait.Elapsed.TotalSeconds > 25)
                 { retried = true; try { Process.Start(new ProcessStartInfo(page.Url) { UseShellExecute = true }); } catch { } }
                 if (!page.EverConnected && wait.Elapsed.TotalSeconds > 90) { MessageBox.Show("The window didn't open. Close this message and try again.", "Phoenix"); break; }
             }
+            try { File.Delete(UrlFile); } catch { }
             core.Stop();
             mutex.ReleaseMutex();
         }
