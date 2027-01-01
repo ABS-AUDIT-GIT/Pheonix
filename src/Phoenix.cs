@@ -114,7 +114,7 @@ class Phone
     public Process Screen;
     public Link Link;              // null when the screen was opened without shared control
     public bool Direct;            // the shared-control route failed once, so open it the plain way
-    public bool Raised;            // its window was brought to the front once
+    public int Lifts; public bool Lifted, Raised; public DateTime LiftedAt;   // bringing its window to the front once
     public string Title;           // what the window is called now
     public volatile bool Shown;    // the picture has arrived
     public DateTime Started;
@@ -446,7 +446,10 @@ class Link
 class Hub
 {
     readonly List<Link> links = new List<Link>();
-    public volatile bool Together, Paused; DateTime turned;
+    volatile bool together; public volatile bool Paused; DateTime turned;
+    public volatile Func<bool> Watched = () => false;      // is Phoenix's own window open?
+    // Never on without its switch in sight: it stops the moment the window closes, and only a quick reload brings it back.
+    public bool Together { get { return together && Watched(); } set { together = value; } }
     public volatile Link Lead;                 // the phone that was last clicked or typed on
     public int Inputs;                         // goes up with every click and key, so a check can tell it's out of date
     public volatile string CheckName;          // the phone to look at, while there's a mismatch
@@ -660,10 +663,38 @@ class Core
     class PairSession { public string Name, Secret, Message = "Waiting for the phone\u2026", Auto = ""; public volatile bool Busy, Done, Ended; }
 
     public bool AnyOpen { get { lock (gate) return settings.Phones.Any(p => p.IsOpen); } }
-    public void WindowClosed() { hub.Together = false; wake.Set(); }   // never leave shared control on with no switch in sight
+    public void WindowClosed() { hub.Together = false; wake.Set(); }
+    public void WatchedBy(Func<bool> window) { hub.Watched = window; }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowText(IntPtr w, string text);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr w, uint which);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr w, int index);
+
+    // Windows opens a phone's window behind the one in use. Keeping it above everything for a moment, without taking the
+    // keyboard, lifts it. Then this checks that it stayed in front, and tries again if not.
+    static void Raise(Phone p)
+    {
+        const uint keep = 0x13; var top = new IntPtr(-1); var normal = new IntPtr(-2);   // don't move, resize or activate
+        if (p.Lifted && (DateTime.UtcNow - p.LiftedAt).TotalSeconds < 1) return;
+        p.Screen.Refresh(); var w = p.Screen.MainWindowHandle; if (w == IntPtr.Zero) return;
+        if (!p.Lifted)
+        {
+            p.Lifts++;
+            SetWindowPos(w, top, 0, 0, 0, 0, keep); p.Lifted = true; p.LiftedAt = DateTime.UtcNow; return;
+        }
+        SetWindowPos(w, normal, 0, 0, 0, 0, keep); p.Lifted = false;
+        // Now it should be above the window in use. Windows that always stay on top don't count.
+        var front = GetForegroundWindow(); bool behind = false;
+        if (front != IntPtr.Zero && front != w && !IsIconic(front) && (GetWindowLong(front, -20) & 8) == 0)
+            for (var above = GetWindow(w, 3); above != IntPtr.Zero; above = GetWindow(above, 3)) if (above == front && IsWindowVisible(front)) { behind = true; break; }
+        if (behind && p.Lifts < 4) return;
+        p.Raised = true; if (p.Lifts > 1) Program.Log("Phone window lifted " + p.Lifts + " times" + (behind ? ", still behind" : ""));
+    }
 
     // The phones' own windows also say when shared control is on.
     void Titles()
@@ -671,14 +702,7 @@ class Core
         Phone[] open; lock (gate) open = settings.Phones.Where(p => p.IsOpen && p.Shown).ToArray();
         foreach (var p in open)
         {
-            if (!p.Raised)
-                try
-                {
-                    // Windows opens it behind the window in use. Topmost on, then off, lifts it without taking the keyboard.
-                    p.Screen.Refresh(); var w = p.Screen.MainWindowHandle;
-                    if (w != IntPtr.Zero) { p.Raised = true; SetWindowPos(w, new IntPtr(-1), 0, 0, 0, 0, 0x13); SetWindowPos(w, new IntPtr(-2), 0, 0, 0, 0, 0x13); }
-                }
-                catch { p.Raised = true; }
+            if (!p.Raised) try { Raise(p); } catch { p.Raised = true; }
             string want = p.Name + (hub.Together && p.Link != null ? hub.Paused ? "  (only this phone)" : "  (controlling all phones)" : "");
             if (want == p.Title) continue;
             try { p.Screen.Refresh(); var w = p.Screen.MainWindowHandle; if (w != IntPtr.Zero && SetWindowText(w, want)) p.Title = want; } catch { }
@@ -766,7 +790,9 @@ class Core
         return true;
     }
 
-    public void Start() { new Thread(CompareLoop) { IsBackground = true }.Start(); FloatButton.Start(hub, () => wake.Set()); new Thread(Watch) { IsBackground = true }.Start(); }
+    public void Start() { new Thread(CompareLoop) { IsBackground = true }.Start(); FloatButton.Start(hub, () => wake.Set()); new Thread(Watch) { IsBackground = true }.Start();
+        // On its own, because looking for phones can take seconds and the titles say where clicks go.
+        new Thread(() => { while (!closing) { try { Titles(); } catch { } Thread.Sleep(200); } }) { IsBackground = true }.Start(); }
     public void Stop()
     {
         closing = true; wake.Set();
@@ -782,7 +808,6 @@ class Core
         catch (Exception e) { lock (gate) status = "The phone tool didn't start: " + e.Message; return; }
         while (!closing)
         {
-            Titles();
             try { Poll(); } catch (Exception e) { lock (gate) status = "Problem: " + e.Message; }
             wake.WaitOne(3000);
         }
@@ -895,7 +920,7 @@ class Core
         psi.EnvironmentVariables["ADB"] = Adb.Exe;
         var log = new StringBuilder();
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        p.Shown = false; p.Started = DateTime.UtcNow; p.Title = p.Name; p.Raised = false;
+        p.Shown = false; p.Started = DateTime.UtcNow; p.Title = p.Name; p.Raised = p.Lifted = false; p.Lifts = 0;
         DataReceivedEventHandler h2 = (s, e) =>
         {
             if (e.Data == null) return;
@@ -1083,7 +1108,7 @@ class PageServer
 
     public PageServer(Core c)
     {
-        core = c; listener.Start();
+        core = c; listener.Start(); core.WatchedBy(() => Thread.VolatileRead(ref live) > 0);
         new Thread(() => { while (true) { TcpClient k; try { k = listener.AcceptTcpClient(); } catch { return; } new Thread(() => { try { Serve(k); } catch { } finally { k.Close(); } }) { IsBackground = true }.Start(); } }) { IsBackground = true }.Start();
     }
 
@@ -1131,27 +1156,36 @@ class PageServer
         else if (path == "") Send(o, "200 OK", "text/html; charset=utf-8", Res("ui.html"));
         else if (path == "font.woff2") Send(o, "200 OK", "font/woff2", Res("font.woff2"));
         else if (path == "icon.svg") Send(o, "200 OK", "image/svg+xml", Res("icon.svg"));
-        else if (path == "events") Events(o);
+        else if (path == "events") Events(k, o);
         else Send(o, "404 Not Found", "text/plain", new byte[0]);
     }
 
     // Live updates. This connection also tells us whether the window is still open.
-    void Events(Stream o)
+    void Events(TcpClient k, Stream o)
     {
         if (!EverConnected) Program.Log("Window connected");
+        // The window never sends anything more here, so a read only ends when it closes. That shows at once; writing takes seconds to fail.
+        int left = 0; Action leave = () =>
+        {
+            if (Interlocked.Exchange(ref left, 1) != 0) return;
+            if (Interlocked.Read(ref lastSeen) < clock.ElapsedMilliseconds) Interlocked.Exchange(ref lastSeen, clock.ElapsedMilliseconds);
+            Interlocked.Decrement(ref live);
+        };
         Interlocked.Increment(ref live); EverConnected = true;
         try
         {
+            k.ReceiveTimeout = 0;
+            new Thread(() => { try { var b = new byte[256]; while (o.Read(b, 0, b.Length) > 0) { } } catch { } leave(); }) { IsBackground = true }.Start();
             var h = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\nretry: 500\n\n");
             o.Write(h, 0, h.Length); string last = null;
-            for (int i = 0; ; i++)
+            for (int i = 0; Thread.VolatileRead(ref left) == 0; i++)
             {
                 string now = core.State(), send = now != last ? "data: " + now + "\n\n" : i % 5 == 0 ? ":\n\n" : null; last = now;
                 if (send != null) { var b = Encoding.UTF8.GetBytes(send); o.Write(b, 0, b.Length); o.Flush(); }
                 Thread.Sleep(200);
             }
         }
-        finally { if (Interlocked.Read(ref lastSeen) < clock.ElapsedMilliseconds) Interlocked.Exchange(ref lastSeen, clock.ElapsedMilliseconds); Interlocked.Decrement(ref live); }
+        finally { leave(); }
     }
 }
 
@@ -1233,12 +1267,9 @@ static class Program
     [STAThread]
     static void Main()
     {
-        try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "log.txt")); } catch { }
-        Log("Start " + Environment.OSVersion + ", .NET " + Environment.Version);
         AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("Crash: " + e.ExceptionObject);
         try { Run(); }
         catch (Exception e) { Log("Error: " + e); MessageBox.Show("Phoenix couldn't start: " + e.Message, "Phoenix"); }
-        Log("End");
     }
 
     static readonly string UrlFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "window.txt");
@@ -1270,6 +1301,9 @@ static class Program
             if (!first && ShowRunning()) return;
             if (!first) try { first = mutex.WaitOne(6000); } catch (AbandonedMutexException) { first = true; }
             if (!first) { MessageBox.Show("Phoenix, or its older version Phone Screens, is already open. Look for it on the taskbar.", "Phoenix"); return; }
+            // Only now, so that starting Phoenix twice doesn't erase the running one's record.
+            try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Phoenix", "log.txt")); } catch { }
+            Log("Start " + Environment.OSVersion + ", .NET " + Environment.Version);
             if (!File.Exists(Adb.Exe) || !File.Exists(Adb.Scrcpy))
             { MessageBox.Show("The \"scrcpy\" folder is missing. Keep it in the same folder as this program.", "Phoenix"); return; }
             var core = new Core(); var page = new PageServer(core); core.Start();
@@ -1287,7 +1321,7 @@ static class Program
                 if (!page.EverConnected && wait.Elapsed.TotalSeconds > 90) { MessageBox.Show("The window didn't open. Close this message and try again.", "Phoenix"); break; }
             }
             try { File.Delete(UrlFile); } catch { }
-            core.Stop();
+            core.Stop(); Log("End");
             mutex.ReleaseMutex();
         }
     }
