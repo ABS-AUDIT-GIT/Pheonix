@@ -585,6 +585,7 @@ class PageServer
     // Live updates. This connection also tells us whether the window is still open.
     void Events(Stream o)
     {
+        if (!EverConnected) Program.Log("Window connected");
         Interlocked.Increment(ref live); EverConnected = true;
         try
         {
@@ -627,6 +628,7 @@ static class Program
     static void OpenWindow(string url)
     {
         string browser = FindBrowser();
+        Log("Browser: " + (browser ?? "default"));
         if (browser != null)
             try
             {
@@ -636,12 +638,34 @@ static class Program
                     " --window-size=940,840 --no-first-run --no-default-browser-check --disable-sync --disable-background-mode --disable-extensions") { UseShellExecute = false });
                 return;
             }
-            catch { }
+            catch (Exception e) { Log("Browser failed: " + e.Message); }
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    // A short record of the last start, to find out why a window didn't appear. It holds no phone details.
+    public static void Log(string m)
+    {
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PhoneScreens");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "log.txt"), DateTime.Now.ToString("HH:mm:ss ") + m + Environment.NewLine);
+        }
+        catch { }
     }
 
     [STAThread]
     static void Main()
+    {
+        try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PhoneScreens", "log.txt")); } catch { }
+        Log("Start " + Environment.OSVersion + ", .NET " + Environment.Version);
+        AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("Crash: " + e.ExceptionObject);
+        try { Run(); }
+        catch (Exception e) { Log("Error: " + e); MessageBox.Show("Phone Screens couldn't start: " + e.Message, "Phone Screens"); }
+        Log("End");
+    }
+
+    static void Run()
     {
         try { SetProcessDPIAware(); } catch { }
         Application.EnableVisualStyles();
